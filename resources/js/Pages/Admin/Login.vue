@@ -1,10 +1,12 @@
 <script setup>
 import { useForm, Head, Link } from '@inertiajs/vue3';
 
+const isDev = import.meta.env.DEV;
+
 const form = useForm({
-    email: 'admin@x-rent.test',
-    password: 'password',
-    remember: true,
+    email: '',
+    password: '',
+    remember: false,
 });
 
 const submit = () => {
@@ -126,8 +128,8 @@ const fillSample = (email, pwd) => {
                     </button>
                 </form>
 
-                <!-- Sample Account Pill Helper -->
-                <div class="pt-3 border-t border-surface-container-highest/60 text-center space-y-2">
+                <!-- Sample Account Pill Helper (Development Only) -->
+                <div v-if="isDev" class="pt-3 border-t border-surface-container-highest/60 text-center space-y-2">
                     <p class="font-spec-data text-[11px] text-on-surface-variant">
                         Kredensial Default Seeder:
                     </p>

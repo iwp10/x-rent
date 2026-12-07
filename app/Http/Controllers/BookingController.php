@@ -24,7 +24,7 @@ class BookingController extends Controller
 
         // Find active booking by code, or fallback to first/latest
         $matchedBooking = null;
-        if (!empty($code)) {
+        if (! empty($code)) {
             $matchedBooking = $dbBookings->first(fn ($b) => strtoupper($b->booking_code) === $code);
         }
 
@@ -100,16 +100,21 @@ class BookingController extends Controller
 
         // Find the vehicle in database
         $vehicle = null;
-        if (!empty($validated['vehicle_id'])) {
+        if (! empty($validated['vehicle_id'])) {
             $vehicle = Vehicle::find($validated['vehicle_id']);
-        } elseif (!empty($validated['vehicle_slug'])) {
+        } elseif (! empty($validated['vehicle_slug'])) {
             $vehicle = Vehicle::where('slug', $validated['vehicle_slug'])->first();
-        } elseif (!empty($validated['vehicle_name'])) {
-            $vehicle = Vehicle::where('name', 'like', '%' . $validated['vehicle_name'] . '%')->first();
+        } elseif (! empty($validated['vehicle_name'])) {
+            $vehicle = Vehicle::where('name', 'like', '%'.$validated['vehicle_name'].'%')->first();
         }
 
-        if (!$vehicle) {
+        if (! $vehicle) {
             $vehicle = Vehicle::first();
+        }
+
+        if (! $vehicle) {
+            return redirect()->back()
+                ->with('error', 'Unit kendaraan tidak ditemukan di armada saat ini.');
         }
 
         // Calculate accurate price on backend
@@ -126,7 +131,9 @@ class BookingController extends Controller
         $totalPrice = $subtotal + $deliveryFee + $deposit;
 
         // Generate unique booking code XR-YYYYMMDD-XXXX
-        $bookingCode = 'XR-' . date('Ymd') . '-' . strtoupper(Str::random(4));
+        do {
+            $bookingCode = 'XR-'.date('Ymd').'-'.strtoupper(Str::random(4));
+        } while (Booking::where('booking_code', $bookingCode)->exists());
 
         // Format start date
         $startDateTime = date('Y-m-d H:i:s', strtotime($validated['start_date']) ?: time());
@@ -156,29 +163,29 @@ class BookingController extends Controller
         // Generate WhatsApp confirmation message link
         $waNumber = '6281288889999';
         $formattedDate = date('d M Y, H:i', strtotime($startDateTime));
-        $durationLabel = "{$durationCount} " . ucfirst($validated['duration_type']);
+        $durationLabel = "{$durationCount} ".ucfirst($validated['duration_type']);
         $pickupLabel = $validated['pickup_option'] === 'delivery'
             ? 'Layanan Antar Drop-Off (+Rp 25.000)'
             : 'Ambil di Garasi (Rp 0)';
 
         $waMsg = "*KONFIRMASI BOOKING X-RENT: {$bookingCode}*\n"
-            . "----------------------------------------\n"
-            . "*Unit:* {$vehicle->name}\n"
-            . "*Penyewa:* {$booking->customer_name} ({$booking->customer_phone})\n"
-            . "*Kategori:* {$booking->customer_type}\n"
-            . "*Mulai Sewa:* {$formattedDate} WIB\n"
-            . "*Durasi:* {$durationLabel}\n"
-            . "*Opsi Pengambilan:* {$pickupLabel}\n"
-            . "*Total Biaya Estimasi:* Rp " . number_format($totalPrice, 0, ',', '.') . "\n";
+            ."----------------------------------------\n"
+            ."*Unit:* {$vehicle->name}\n"
+            ."*Penyewa:* {$booking->customer_name} ({$booking->customer_phone})\n"
+            ."*Kategori:* {$booking->customer_type}\n"
+            ."*Mulai Sewa:* {$formattedDate} WIB\n"
+            ."*Durasi:* {$durationLabel}\n"
+            ."*Opsi Pengambilan:* {$pickupLabel}\n"
+            .'*Total Biaya Estimasi:* Rp '.number_format($totalPrice, 0, ',', '.')."\n";
 
         if ($booking->notes) {
             $waMsg .= "*Catatan / Alamat:* {$booking->notes}\n";
         }
 
         $waMsg .= "----------------------------------------\n"
-            . "Mohon proses verifikasi identitas dan konfirmasi ketersediaan unit saya. Terima kasih!";
+            .'Mohon proses verifikasi identitas dan konfirmasi ketersediaan unit saya. Terima kasih!';
 
-        $whatsappUrl = "https://wa.me/{$waNumber}?text=" . urlencode($waMsg);
+        $whatsappUrl = "https://wa.me/{$waNumber}?text=".urlencode($waMsg);
 
         return redirect()->route('booking.track', ['code' => $bookingCode])
             ->with('success', "Pemesanan berhasil diproses! Kode Booking Anda: {$bookingCode}. Silakan lanjutkan konfirmasi ke WhatsApp Admin.")
@@ -192,7 +199,7 @@ class BookingController extends Controller
     {
         $vehicle = $booking->vehicle;
 
-        $startDateStr = $booking->start_date ? $booking->start_date->format('d M Y • H:i') . ' WIB' : '15 Okt 2026 • 09:00 WIB';
+        $startDateStr = $booking->start_date ? $booking->start_date->format('d M Y • H:i').' WIB' : '15 Okt 2026 • 09:00 WIB';
 
         // Calculate end date
         $durationDays = match ($booking->duration_type) {
@@ -201,9 +208,9 @@ class BookingController extends Controller
             default => $booking->duration_count,
         };
         $endDate = $booking->start_date ? $booking->start_date->copy()->addDays($durationDays) : null;
-        $endDateStr = $endDate ? $endDate->format('d M Y • H:i') . ' WIB' : '18 Okt 2026 • 09:00 WIB';
+        $endDateStr = $endDate ? $endDate->format('d M Y • H:i').' WIB' : '18 Okt 2026 • 09:00 WIB';
 
-        $durationLabel = "{$booking->duration_count} " . match ($booking->duration_type) {
+        $durationLabel = "{$booking->duration_count} ".match ($booking->duration_type) {
             'weekly' => 'Minggu (Mingguan)',
             'monthly' => 'Bulan (Bulanan)',
             default => 'Hari (Harian)',
@@ -225,7 +232,7 @@ class BookingController extends Controller
                 'step' => 1,
                 'name' => 'Pesanan Dibuat',
                 'desc' => 'Formulir online berhasil dikirim ke server X-RENT.',
-                'time' => $booking->created_at ? $booking->created_at->format('d M Y, H:i') . ' WIB' : 'Baru saja',
+                'time' => $booking->created_at ? $booking->created_at->format('d M Y, H:i').' WIB' : 'Baru saja',
                 'status' => $stepIndex >= 1 ? ($stepIndex > 1 ? 'completed' : 'current') : 'upcoming',
                 'icon' => 'receipt_long',
             ],
@@ -266,7 +273,7 @@ class BookingController extends Controller
             'status_label' => $booking->status_label,
             'status_desc' => $statusDesc,
             'step_index' => $stepIndex,
-            'created_at' => $booking->created_at ? $booking->created_at->format('d M Y, H:i') . ' WIB' : '14 Okt 2026, 14:30 WIB',
+            'created_at' => $booking->created_at ? $booking->created_at->format('d M Y, H:i').' WIB' : '14 Okt 2026, 14:30 WIB',
             'customer_name' => $booking->customer_name,
             'customer_phone' => $booking->customer_phone,
             'customer_category' => ucfirst($booking->customer_type),

@@ -24,7 +24,7 @@ class VehicleManagementController extends Controller
         if ($search = $request->query('q')) {
             $query->where(function ($q) use ($search) {
                 $q->where('name', 'like', "%{$search}%")
-                  ->orWhere('license_plate', 'like', "%{$search}%");
+                    ->orWhere('license_plate', 'like', "%{$search}%");
             });
         }
 

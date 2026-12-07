@@ -13,9 +13,6 @@ const props = defineProps({
     },
 });
 
-const emit = defineEmits(['open-detail', 'select-booking']);
-
-// Interactive pricing tab: 'daily' | 'weekly' | 'monthly'
 const priceMode = ref(props.period || 'daily');
 
 watch(
@@ -56,74 +53,65 @@ const formatRupiah = (val) => {
         maximumFractionDigits: 0,
     }).format(val);
 };
-
-const getWhatsAppUrl = () => {
-    const periodLabel = priceMode.value === 'weekly' ? 'Mingguan' : priceMode.value === 'monthly' ? 'Bulanan' : 'Harian';
-    const statusNote = props.vehicle.is_available ? '' : '\n(Catatan: Saya ingin cek ketersediaan untuk tanggal sewa berikutnya)';
-    const text = encodeURIComponent(
-        `Halo Admin X-RENT, saya tertarik untuk menyewa unit:\n*${props.vehicle.name}*\nPaket: *${periodLabel}* (${formatRupiah(currentPrice.value)}${durationSuffix.value})\nOpsi: *${props.vehicle.driver_option || 'Lepas Kunci'}*${statusNote}\nBisa minta info ketersediaan dan syarat sewanya?`
-    );
-    return `https://wa.me/6281288889999?text=${text}`;
-};
 </script>
 
 <template>
     <div
-        class="group flex flex-col overflow-hidden rounded-2xl bg-surface-container-lowest shadow-md transition-all duration-300 hover:-translate-y-1 hover:shadow-xl border border-surface-container-highest/60"
+        class="group flex flex-col overflow-hidden rounded-3xl bg-white shadow-[0_8px_24px_rgba(20,20,19,0.04)] hover:shadow-[0_20px_40px_rgba(20,20,19,0.08)] transition-all duration-300 hover:-translate-y-1 border border-[#EAE5DB]"
     >
-        <!-- Vehicle Image & Badges -->
-        <div class="relative h-48 sm:h-52 w-full overflow-hidden bg-surface-container-low">
+        <!-- Vehicle Image & Atmospheric Overlays -->
+        <div class="relative h-52 sm:h-56 w-full overflow-hidden bg-[#EFECE4]">
             <Link :href="`/armada/${vehicle.slug || vehicle.id}`" class="block h-full w-full">
                 <img
                     :src="vehicle.image"
                     :alt="vehicle.name"
-                    class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                    class="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
                     loading="lazy"
                 />
             </Link>
 
-            <!-- Left Category/Feature Badge -->
+            <!-- Top Left Feature Badge -->
             <span
                 v-if="vehicle.badge"
-                class="absolute left-3 top-3 rounded-full bg-primary px-3 py-1 font-label-badge text-label-badge text-on-primary shadow-sm pointer-events-none"
+                class="absolute left-3.5 top-3.5 rounded-full bg-[#141413] text-[#FAF8F5] px-3 py-1 text-[11px] font-bold tracking-wider uppercase shadow-xs pointer-events-none"
             >
                 {{ vehicle.badge }}
             </span>
 
-            <!-- Right Availability Status Badge (PRD Requirement) -->
+            <!-- Top Right Status Badge -->
             <div
-                class="absolute right-3 top-3 flex items-center gap-1.5 rounded-full px-2.5 py-1 backdrop-blur-md shadow-xs text-xs font-semibold pointer-events-none"
+                class="absolute right-3.5 top-3.5 flex items-center gap-1.5 rounded-full px-3 py-1 backdrop-blur-md shadow-xs text-xs font-semibold pointer-events-none"
                 :class="[
                     vehicle.status === 'available' || (vehicle.status === undefined && vehicle.is_available)
-                        ? 'bg-surface-container-lowest/95 text-tertiary border border-tertiary/20'
+                        ? 'bg-white/90 text-[#141413] border border-black/10'
                         : vehicle.status === 'maintenance'
-                        ? 'bg-surface-container-lowest/95 text-rose-700 border border-rose-200'
-                        : 'bg-surface-container-highest/95 text-on-surface-variant border border-outline-variant'
+                        ? 'bg-white/90 text-[#BA1A1A] border border-[#BA1A1A]/20'
+                        : 'bg-[#141413]/80 text-[#FAF8F5] border border-white/20'
                 ]"
             >
                 <span
                     class="h-2 w-2 rounded-full"
                     :class="[
                         vehicle.status === 'available' || (vehicle.status === undefined && vehicle.is_available)
-                            ? 'bg-tertiary animate-pulse'
+                            ? 'bg-[#15803D]'
                             : vehicle.status === 'maintenance'
-                            ? 'bg-rose-500'
-                            : 'bg-amber-500'
+                            ? 'bg-[#BA1A1A]'
+                            : 'bg-[#CA8A04]'
                     ]"
                 ></span>
-                <span class="font-spec-data text-[11px]">
+                <span class="text-[11px]">
                     {{ vehicle.status_label || (vehicle.is_available ? 'Tersedia' : 'Sedang Disewa') }}
                 </span>
             </div>
 
-            <!-- Driver Option & Transmission Overlay Pill -->
-            <div class="absolute bottom-3 left-3 flex items-center gap-1.5 pointer-events-none">
-                <span class="rounded-lg bg-surface-container-lowest/90 px-2.5 py-1 font-spec-data text-[11px] font-semibold text-on-surface backdrop-blur-md shadow-xs">
+            <!-- Bottom Left Specs Overlay Glass Pill -->
+            <div class="absolute bottom-3 left-3.5 flex items-center gap-1.5 pointer-events-none">
+                <span class="rounded-full bg-white/90 px-3 py-1 text-[11px] font-medium text-[#141413] backdrop-blur-md shadow-xs border border-white/60">
                     {{ vehicle.driver_option || 'Lepas Kunci' }}
                 </span>
                 <span
                     v-if="vehicle.transmission_label"
-                    class="rounded-lg bg-surface-container-lowest/90 px-2 py-1 font-spec-data text-[10px] font-bold text-primary backdrop-blur-md shadow-xs uppercase"
+                    class="rounded-full bg-[#141413]/80 px-2.5 py-1 text-[10px] font-bold text-[#EADEC9] backdrop-blur-md shadow-xs uppercase tracking-wider"
                 >
                     {{ vehicle.transmission_label }}
                 </span>
@@ -131,61 +119,62 @@ const getWhatsAppUrl = () => {
         </div>
 
         <!-- Card Body -->
-        <div class="flex flex-1 flex-col p-5">
+        <div class="flex flex-1 flex-col p-6">
             <!-- Header Meta -->
-            <div class="flex items-baseline justify-between">
-                <span class="font-spec-data text-spec-data uppercase tracking-wider text-on-surface-variant">
+            <div class="flex items-baseline justify-between text-xs">
+                <span class="uppercase tracking-widest text-[#6E6A63] font-semibold">
                     {{ vehicle.category_label || vehicle.category }}
                 </span>
-                <span class="font-spec-data text-spec-data font-semibold text-primary">
+                <span class="font-serif font-bold text-[#B38E4F]">
                     Tahun {{ vehicle.year }}
                 </span>
             </div>
 
-            <h3 class="mt-1 font-headline-sm text-headline-sm font-bold text-on-surface group-hover:text-primary transition">
-                <Link :href="`/armada/${vehicle.slug || vehicle.id}`" class="hover:underline">
+            <!-- Title -->
+            <h3 class="mt-1.5 font-serif text-lg font-bold text-[#141413] group-hover:text-[#B38E4F] transition-colors leading-snug">
+                <Link :href="`/armada/${vehicle.slug || vehicle.id}`" class="hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B38E4F] rounded-sm">
                     {{ vehicle.name }}
                 </Link>
             </h3>
 
-            <!-- Telemetry Spec Matrix Grid -->
+            <!-- Telemetry Spec Matrix -->
             <div class="mt-4 grid grid-cols-2 gap-2">
                 <div
                     v-for="(spec, idx) in vehicle.specs"
                     :key="idx"
-                    class="flex items-center gap-2 rounded-lg bg-surface-container-low px-2.5 py-2 text-on-surface"
+                    class="flex items-center gap-2 rounded-xl bg-[#F7F5F0] px-3 py-2 text-[#4A4742]"
                 >
-                    <span class="material-symbols-outlined text-[18px] text-primary shrink-0">
+                    <span class="material-symbols-outlined text-[17px] text-[#B38E4F] shrink-0">
                         {{ spec.icon }}
                     </span>
-                    <span class="font-spec-data text-[12px] truncate">{{ spec.label }}</span>
+                    <span class="text-xs truncate font-medium">{{ spec.label }}</span>
                 </div>
             </div>
 
-            <!-- Pricing Section & Interactive Tabs (PRD Requirement) -->
-            <div class="mt-5 pt-4 border-t border-surface-container-highest/60 flex flex-col gap-3">
-                <!-- Interactive Period Tabs -->
+            <!-- Pricing Section & Interactive Tabs -->
+            <div class="mt-5 pt-4 border-t border-[#EAE5DB] flex flex-col gap-3">
                 <div class="flex items-center justify-between">
-                    <span class="font-label-badge text-[11px] uppercase text-on-surface-variant font-bold">
-                        Pilih Periode Sewa:
+                    <span class="text-[11px] uppercase tracking-wider text-[#6E6A63] font-bold">
+                        Pilihan Periode:
                     </span>
                     <span
                         v-if="discountBadge"
-                        class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-tertiary-fixed text-tertiary uppercase tracking-wider"
+                        class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#F6F1E8] text-[#8F6F38] uppercase tracking-wider border border-[#B38E4F]/20"
                     >
                         {{ discountBadge }}
                     </span>
                 </div>
 
-                <div class="grid grid-cols-3 gap-1 rounded-xl bg-surface-container p-1 font-spec-data text-xs font-semibold">
+                <!-- Period Segment Switcher -->
+                <div class="grid grid-cols-3 gap-1 rounded-full bg-[#EFECE4] p-1 text-xs font-semibold">
                     <button
                         type="button"
                         @click="priceMode = 'daily'"
-                        class="rounded-lg py-1.5 text-center transition-all"
+                        class="rounded-full py-1.5 text-center transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B38E4F]"
                         :class="[
                             priceMode === 'daily'
-                                ? 'bg-surface-container-lowest text-primary font-bold shadow-xs'
-                                : 'text-on-surface-variant hover:text-on-surface'
+                                ? 'bg-[#141413] text-white shadow-xs'
+                                : 'text-[#524E48] hover:text-[#141413]'
                         ]"
                     >
                         Harian
@@ -193,11 +182,11 @@ const getWhatsAppUrl = () => {
                     <button
                         type="button"
                         @click="priceMode = 'weekly'"
-                        class="rounded-lg py-1.5 text-center transition-all"
+                        class="rounded-full py-1.5 text-center transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B38E4F]"
                         :class="[
                             priceMode === 'weekly'
-                                ? 'bg-surface-container-lowest text-primary font-bold shadow-xs'
-                                : 'text-on-surface-variant hover:text-on-surface'
+                                ? 'bg-[#141413] text-white shadow-xs'
+                                : 'text-[#524E48] hover:text-[#141413]'
                         ]"
                     >
                         Mingguan
@@ -205,11 +194,11 @@ const getWhatsAppUrl = () => {
                     <button
                         type="button"
                         @click="priceMode = 'monthly'"
-                        class="rounded-lg py-1.5 text-center transition-all"
+                        class="rounded-full py-1.5 text-center transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B38E4F]"
                         :class="[
                             priceMode === 'monthly'
-                                ? 'bg-surface-container-lowest text-primary font-bold shadow-xs'
-                                : 'text-on-surface-variant hover:text-on-surface'
+                                ? 'bg-[#141413] text-white shadow-xs'
+                                : 'text-[#524E48] hover:text-[#141413]'
                         ]"
                     >
                         Bulanan
@@ -219,12 +208,12 @@ const getWhatsAppUrl = () => {
                 <!-- Price Display -->
                 <div class="flex items-baseline justify-between mt-1">
                     <div>
-                        <span class="font-label-badge text-label-badge text-on-surface-variant uppercase">Tarif Sewa</span>
+                        <span class="text-[10px] uppercase tracking-wider text-[#6E6A63] font-bold block">Tarif Sewa</span>
                         <div class="flex items-baseline gap-1.5">
-                            <span class="font-headline-sm text-headline-sm font-bold text-primary">
+                            <span class="font-serif text-xl font-bold text-[#141413]">
                                 {{ formatRupiah(currentPrice) }}
                             </span>
-                            <span class="font-spec-data text-spec-data text-on-surface-variant font-normal">
+                            <span class="text-xs text-[#6E6A63] font-normal">
                                 {{ durationSuffix }}
                             </span>
                         </div>
@@ -233,23 +222,23 @@ const getWhatsAppUrl = () => {
             </div>
 
             <!-- Action Buttons Grid -->
-            <div class="mt-4 grid grid-cols-2 gap-2">
+            <div class="mt-5 grid grid-cols-2 gap-2.5">
                 <Link
                     :href="`/armada/${vehicle.slug || vehicle.id}`"
-                    class="rounded-lg bg-surface-container-high py-2.5 text-center font-title-md text-body-sm font-semibold text-primary transition hover:bg-surface-variant active:scale-95 flex items-center justify-center"
+                    class="rounded-full bg-[#F7F5F0] hover:bg-[#EAE5DB] py-2.5 text-center text-xs font-bold text-[#141413] transition active:scale-95 flex items-center justify-center border border-[#EAE5DB] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B38E4F]"
                 >
                     Detail Unit
                 </Link>
                 <Link
                     :href="`/armada/${vehicle.slug || vehicle.id}`"
-                    class="flex items-center justify-center gap-1.5 rounded-lg py-2.5 text-center font-title-md text-body-sm text-on-primary shadow-xs transition active:scale-95"
+                    class="flex items-center justify-center gap-1.5 rounded-full py-2.5 text-center text-xs font-bold text-white shadow-xs transition active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B38E4F]"
                     :class="[
                         vehicle.status === 'available' || (vehicle.status === undefined && vehicle.is_available)
-                            ? 'bg-primary hover:bg-primary-container'
-                            : 'bg-secondary hover:bg-on-surface-variant'
+                            ? 'bg-[#141413] hover:bg-black'
+                            : 'bg-[#524E48] hover:bg-[#3E3C37]'
                     ]"
                 >
-                    <span class="material-symbols-outlined text-[16px]">
+                    <span class="material-symbols-outlined text-[15px]">
                         {{ (vehicle.status === 'available' || (vehicle.status === undefined && vehicle.is_available)) ? 'key' : 'event' }}
                     </span>
                     <span>{{ (vehicle.status === 'available' || (vehicle.status === undefined && vehicle.is_available)) ? 'Pesan Sewa' : 'Cek Jadwal' }}</span>

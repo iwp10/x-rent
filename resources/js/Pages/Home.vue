@@ -30,17 +30,15 @@ const props = defineProps({
 // Hero Booking Form State
 const bookingVehicleType = ref('mobil'); // 'mobil' | 'motor'
 const serviceType = ref('lepas_kunci'); // 'lepas_kunci' | 'dengan_supir'
-const selectedLocation = ref('cilandak');
-const startDate = ref('2026-10-15');
-const startTime = ref('08:00 WIB');
-const endDate = ref('2026-10-17');
-const endTime = ref('08:00 WIB');
+const selectedLocation = ref(props.garageLocations?.[0]?.name || 'Garasi Pusat Cilandak (Jakarta Selatan)');
+const startDate = ref('2026-10-18');
+const startTime = ref('09:00 WIB');
+const endDate = ref('2026-10-20');
+const endTime = ref('09:00 WIB');
 
-// Car Filter State
-const carFilter = ref('all'); // all, city, mpv, suv
-
-// Motor Filter State
-const motorFilter = ref('all'); // all, maxi, retro, matic
+// Filter States
+const carFilter = ref('all'); // all, city, mpv
+const motorFilter = ref('all'); // all, maxi, retro
 
 // FAQ Open Index
 const openFaqIndex = ref(0);
@@ -50,14 +48,57 @@ const selectedDetailVehicle = ref(null);
 const selectedDetailPrice = ref(0);
 const selectedDetailPeriod = ref('daily');
 
+// Featured Vehicle Carousel State for Hero Floating Card
+const activeFeaturedIndex = ref(0);
+
+const featuredVehicles = computed(() => {
+    const list = [];
+    if (props.cars && props.cars.length > 0) {
+        list.push(...props.cars.slice(0, 3));
+    }
+    if (props.motors && props.motors.length > 0) {
+        list.push(...props.motors.slice(0, 2));
+    }
+    return list;
+});
+
+const currentFeatured = computed(() => {
+    if (!featuredVehicles.value.length) return null;
+    return featuredVehicles.value[activeFeaturedIndex.value % featuredVehicles.value.length];
+});
+
+const nextFeatured = () => {
+    if (featuredVehicles.value.length > 0) {
+        activeFeaturedIndex.value = (activeFeaturedIndex.value + 1) % featuredVehicles.value.length;
+    }
+};
+
+const prevFeatured = () => {
+    if (featuredVehicles.value.length > 0) {
+        activeFeaturedIndex.value = (activeFeaturedIndex.value - 1 + featuredVehicles.value.length) % featuredVehicles.value.length;
+    }
+};
+
 const filteredCars = computed(() => {
     if (carFilter.value === 'all') return props.cars;
-    return props.cars.filter((c) => c.category === carFilter.value);
+    if (carFilter.value === 'city') {
+        return props.cars.filter((c) => c.slug.includes('brio') || (c.category && c.category.slug && c.category.slug.includes('city')));
+    }
+    if (carFilter.value === 'mpv') {
+        return props.cars.filter((c) => !c.slug.includes('brio'));
+    }
+    return props.cars;
 });
 
 const filteredMotors = computed(() => {
     if (motorFilter.value === 'all') return props.motors;
-    return props.motors.filter((m) => m.category === motorFilter.value);
+    if (motorFilter.value === 'maxi') {
+        return props.motors.filter((m) => m.slug.includes('nmax') || m.slug.includes('pcx') || m.slug.includes('vario'));
+    }
+    if (motorFilter.value === 'retro') {
+        return props.motors.filter((m) => m.slug.includes('scoopy') || m.slug.includes('retro'));
+    }
+    return props.motors;
 });
 
 const handleSearchVehicles = (e) => {
@@ -92,783 +133,872 @@ const formatRupiah = (val) => {
         style: 'currency',
         currency: 'IDR',
         maximumFractionDigits: 0,
-    }).format(val);
+    }).format(val || 0);
 };
 
 const getHeroWhatsAppSearchUrl = () => {
     const vType = bookingVehicleType.value === 'motor' ? 'Motor' : 'Mobil';
     const sType = serviceType.value === 'dengan_supir' ? 'Dengan Supir' : 'Lepas Kunci';
     const text = encodeURIComponent(
-        `Halo Admin X-RENT, saya ingin cek unit *${vType}* (${sType}) untuk jadwal:\nLokasi: *${selectedLocation.value}*\nMulai: *${startDate.value} (${startTime.value})*\nSelesai: *${endDate.value} (${endTime.value})*\nApakah ada unit yang tersedia?`
+        `Halo Concierge X-RENT, saya ingin cek ketersediaan armada *${vType}* (${sType}) untuk jadwal:\nLokasi: *${selectedLocation.value}*\nMulai: *${startDate.value} (${startTime.value})*\nSelesai: *${endDate.value} (${endTime.value})*\nMohon informasi ketersediaan unitnya.`
     );
     return `https://wa.me/6281288889999?text=${text}`;
 };
 </script>
 
 <template>
-    <Head title="X-RENT - Rental Mobil & Motor Terpercaya Jakarta" />
+    <Head title="X-RENT - Layanan Rental Mobil & Motor Premium Jakarta" />
 
     <MainLayout>
-        <div class="flex flex-col w-full">
-            <!-- HERO BOOKING SECTION (Stitch Reference) -->
-            <section class="relative w-full overflow-hidden bg-surface-container-low pb-16 pt-8 lg:pb-24 lg:pt-14">
-                <!-- Atmospheric Ambient Accents -->
-                <div class="pointer-events-none absolute -top-40 right-[-10%] h-[550px] w-[550px] rounded-full bg-primary/10 blur-[130px]"></div>
-                <div class="pointer-events-none absolute -bottom-20 left-[-8%] h-[400px] w-[400px] rounded-full bg-tertiary-container/10 blur-[110px]"></div>
+        <!-- Floating Left Navigation Dock (Inspired by Reference Design) -->
+        <aside
+            class="hidden 2xl:flex fixed left-8 top-1/2 -translate-y-1/2 z-40 flex-col items-center gap-3 p-2.5 rounded-full bg-white/85 backdrop-blur-xl border border-white/70 shadow-[0_16px_36px_rgba(20,20,19,0.08)]"
+            aria-label="Quick Navigation Dock"
+        >
+            <Link
+                href="/"
+                class="w-11 h-11 rounded-full bg-[#141413] text-white flex items-center justify-center hover:bg-black transition-all shadow-xs"
+                title="Beranda"
+            >
+                <span class="material-symbols-outlined text-[20px]">home</span>
+            </Link>
 
-                <div class="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
-                    <div class="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12">
-                        <!-- Left: Editorial Typography & Value Matrix -->
-                        <div class="flex flex-col items-start lg:col-span-6">
-                            <div class="inline-flex items-center gap-2 rounded-full bg-surface-container-lowest px-3.5 py-1.5 shadow-sm border border-surface-container-highest/60">
-                                <span class="flex h-2 w-2 rounded-full bg-tertiary animate-pulse"></span>
-                                <span class="font-label-badge text-[11px] uppercase tracking-wider text-tertiary-container font-bold">
-                                    Sistem Booking Otomatis 24 Jam
+            <Link
+                href="/katalog"
+                class="w-11 h-11 rounded-full text-[#4A4742] hover:text-[#141413] hover:bg-[#EFECE4] flex items-center justify-center transition-colors"
+                title="Katalog Lengkap"
+            >
+                <span class="material-symbols-outlined text-[20px]">grid_view</span>
+            </Link>
+
+            <Link
+                href="/armada-mobil"
+                class="w-11 h-11 rounded-full text-[#4A4742] hover:text-[#141413] hover:bg-[#EFECE4] flex items-center justify-center transition-colors"
+                title="Armada Mobil"
+            >
+                <span class="material-symbols-outlined text-[20px]">directions_car</span>
+            </Link>
+
+            <Link
+                href="/armada-motor"
+                class="w-11 h-11 rounded-full text-[#4A4742] hover:text-[#141413] hover:bg-[#EFECE4] flex items-center justify-center transition-colors"
+                title="Armada Motor"
+            >
+                <span class="material-symbols-outlined text-[20px]">two_wheeler</span>
+            </Link>
+
+            <Link
+                href="/cek-pesanan"
+                class="w-11 h-11 rounded-full text-[#4A4742] hover:text-[#141413] hover:bg-[#EFECE4] flex items-center justify-center transition-colors"
+                title="Lacak Booking"
+            >
+                <span class="material-symbols-outlined text-[20px]">receipt_long</span>
+            </Link>
+
+            <a
+                href="#lokasi"
+                class="w-11 h-11 rounded-full text-[#4A4742] hover:text-[#141413] hover:bg-[#EFECE4] flex items-center justify-center transition-colors"
+                title="Titik Garasi"
+            >
+                <span class="material-symbols-outlined text-[20px]">pin_drop</span>
+            </a>
+
+            <div class="w-6 h-px bg-[#D9D2C3] my-1"></div>
+
+            <a
+                href="#syarat"
+                class="flex flex-col items-center justify-center gap-0.5 text-[10px] text-[#524E48] hover:text-[#141413] py-2 px-1 font-semibold"
+                title="Ketentuan Layanan"
+            >
+                <span class="material-symbols-outlined text-[18px]">verified</span>
+                <span>Panduan</span>
+            </a>
+        </aside>
+
+        <div class="flex flex-col w-full max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8">
+            <!-- HERO SECTION: CINEMATIC LANDSCAPE & FLOATING GLASS PANELS (Reference Acuan) -->
+            <section class="relative w-full rounded-3xl sm:rounded-[36px] overflow-hidden bg-[#1E1E1C] border border-[#EAE5DB] shadow-[0_24px_64px_rgba(20,20,19,0.09)] mt-2 sm:mt-4">
+                <!-- Background Cinematic Image with Natural Atmospheric Lighting -->
+                <div class="relative w-full min-h-[640px] sm:min-h-[700px] lg:min-h-[760px] flex flex-col justify-between p-6 sm:p-10 lg:p-14">
+                    <img
+                        src="https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=2200&q=85"
+                        alt="X-RENT Premium Automotive Landscape"
+                        class="absolute inset-0 w-full h-full object-cover object-center scale-105"
+                        loading="eager"
+                    />
+
+                    <!-- Natural Vignette & Soft Gradient Scrim for WCAG AA Contrast -->
+                    <div class="absolute inset-0 bg-gradient-to-r from-[#141413]/90 via-[#141413]/60 to-transparent"></div>
+                    <div class="absolute inset-0 bg-gradient-to-t from-[#141413]/95 via-transparent to-[#141413]/30"></div>
+
+                    <!-- Hero Top Content (Asymmetric Editorial Composition) -->
+                    <div class="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start pt-6 sm:pt-8">
+                        <!-- Headline & Subheadline (Editorial Display Typography) -->
+                        <div class="lg:col-span-8 flex flex-col items-start max-w-2xl text-white">
+                            <!-- Category Eyebrow -->
+                            <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/20 mb-5">
+                                <span class="w-1.5 h-1.5 rounded-full bg-[#DFC8A5]"></span>
+                                <span class="text-[10px] sm:text-[11px] font-bold tracking-[0.22em] text-[#FAF8F5] uppercase">
+                                    Premium Automotive Fleet · Jabodetabek
                                 </span>
                             </div>
 
-                            <h1 class="mt-4 font-display-hero text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-on-surface leading-[1.18]">
-                                Sewa Mobil & Motor <span class="text-primary">Mudah, Cepat</span> & Terpercaya
+                            <!-- Editorial Display Headline -->
+                            <h1 class="font-serif text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-white leading-[1.12]">
+                                Your Journey,<br />
+                                <span class="italic font-normal text-[#EADEC9]">Your Way.</span>
                             </h1>
 
-                            <p class="mt-4 font-body-lg text-base lg:text-lg text-on-surface-variant max-w-xl leading-relaxed">
-                                Pilihan unit terlengkap untuk perjalanan bisnis, liburan keluarga, maupun mobilitas harian. Tersedia opsi Lepas Kunci 24 Jam atau lengkap dengan supir profesional ramah rute.
+                            <p class="mt-4 sm:mt-5 text-sm sm:text-base text-[#D9D2C3] leading-relaxed max-w-xl font-normal">
+                                Nikmati kebebasan berkendara dengan armada mobil dan motor terawat. Tersedia opsi lepas kunci 24 jam dengan verifikasi cepat, serta layanan supir berpengalaman untuk kenyamanan mobilitas Anda.
                             </p>
 
-                            <!-- Core Value Badges Pill Grid -->
-                            <div class="mt-8 grid grid-cols-2 gap-3 sm:flex sm:flex-wrap">
-                                <div class="flex items-center gap-2 rounded-xl bg-surface-container-lowest px-3.5 py-2.5 shadow-sm border border-surface-container-highest/60">
-                                    <span class="material-symbols-outlined text-[18px] text-tertiary">check_circle</span>
-                                    <span class="font-spec-data text-xs text-on-surface font-semibold">Unit Prima & Bersih</span>
+                            <!-- CTAs Row -->
+                            <div class="mt-8 flex flex-wrap items-center gap-3.5 sm:gap-4">
+                                <Link
+                                    href="/katalog"
+                                    class="inline-flex items-center gap-2.5 px-6 sm:px-7 py-3 sm:py-3.5 rounded-full bg-[#FAF8F5] text-[#141413] hover:bg-white text-xs sm:text-sm font-bold tracking-wide transition shadow-lg active:scale-95 group focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B38E4F]"
+                                >
+                                    <span>Jelajahi Armada</span>
+                                    <span class="w-6 h-6 rounded-full bg-[#141413] text-white flex items-center justify-center text-xs group-hover:translate-x-0.5 transition-transform">
+                                        →
+                                    </span>
+                                </Link>
+
+                                <a
+                                    href="#syarat"
+                                    class="inline-flex items-center gap-2 px-5 sm:px-6 py-3 sm:py-3.5 rounded-full bg-white/15 hover:bg-white/25 text-white backdrop-blur-md text-xs sm:text-sm font-semibold transition border border-white/25 active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                                >
+                                    <span class="material-symbols-outlined text-[18px] text-[#EADEC9]">play_circle</span>
+                                    <span>Panduan Layanan</span>
+                                </a>
+                            </div>
+                        </div>
+
+                        <!-- Top Right Editorial Column (Brand Values) -->
+                        <div class="hidden lg:flex lg:col-span-4 flex-col items-end text-right text-white/80 space-y-1">
+                            <span class="text-[10px] font-bold tracking-[0.25em] uppercase text-[#DFC8A5]">
+                                Standar Armada
+                            </span>
+                            <span class="text-xs font-medium tracking-wider text-white">
+                                KONDISI PRIMA
+                            </span>
+                            <span class="text-xs font-medium tracking-wider text-white/80">
+                                ASURANSI ALL-RISK
+                            </span>
+                            <span class="text-xs font-medium tracking-wider text-white/80">
+                                SERAH TERIMA HIGIENIS
+                            </span>
+                            <span class="text-xs font-medium tracking-wider text-white/80">
+                                SIAGA 24 JAM
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Bottom Floating Panels (Inspired directly by Reference Image bottom panels) -->
+                    <div class="relative z-10 mt-12 sm:mt-16 pt-6 grid grid-cols-1 md:grid-cols-12 gap-4 lg:gap-6 items-end">
+                        <!-- Panel 1: Featured Vehicle Card (Bottom Left Floating Glass Panel) -->
+                        <div class="md:col-span-6 lg:col-span-5 bg-white/90 backdrop-blur-xl border border-white/70 rounded-3xl p-4 sm:p-5 shadow-2xl transition hover:bg-white">
+                            <div class="flex items-center justify-between pb-3 border-b border-[#EAE5DB]">
+                                <span class="text-[10px] font-bold tracking-widest uppercase text-[#6E6A63]">
+                                    Unit Pilihan
+                                </span>
+                                <span class="text-[11px] font-mono font-bold text-[#141413]">
+                                    0{{ (activeFeaturedIndex % (featuredVehicles.length || 1)) + 1 }} / 0{{ featuredVehicles.length || 1 }}
+                                </span>
+                            </div>
+
+                            <div v-if="currentFeatured" class="mt-3.5 flex gap-3.5 sm:gap-4 items-center">
+                                <div class="w-24 h-20 sm:w-28 sm:h-24 rounded-2xl overflow-hidden bg-[#EFECE4] shrink-0 border border-black/5">
+                                    <img
+                                        :src="currentFeatured.image"
+                                        :alt="currentFeatured.name"
+                                        class="w-full h-full object-cover"
+                                    />
                                 </div>
-                                <div class="flex items-center gap-2 rounded-xl bg-surface-container-lowest px-3.5 py-2.5 shadow-sm border border-surface-container-highest/60">
-                                    <span class="material-symbols-outlined text-[18px] text-primary">airport_shuttle</span>
-                                    <span class="font-spec-data text-xs text-on-surface font-semibold">Antar-Jemput Bandara</span>
-                                </div>
-                                <div class="flex items-center gap-2 rounded-xl bg-surface-container-lowest px-3.5 py-2.5 shadow-sm border border-surface-container-highest/60">
-                                    <span class="material-symbols-outlined text-[18px] text-tertiary">bolt</span>
-                                    <span class="font-spec-data text-xs text-on-surface font-semibold">Verifikasi 15 Menit</span>
-                                </div>
-                                <div class="flex items-center gap-2 rounded-xl bg-surface-container-lowest px-3.5 py-2.5 shadow-sm border border-surface-container-highest/60">
-                                    <span class="material-symbols-outlined text-[18px] text-primary">shield</span>
-                                    <span class="font-spec-data text-xs text-on-surface font-semibold">Asuransi All-Risk</span>
+                                <div class="flex flex-col justify-between flex-1 min-w-0">
+                                    <div>
+                                        <span class="text-[10px] uppercase font-bold text-[#B38E4F] tracking-wider block truncate">
+                                            {{ currentFeatured.category_label || currentFeatured.type }}
+                                        </span>
+                                        <h4 class="font-serif text-sm sm:text-base font-bold text-[#141413] truncate mt-0.5">
+                                            {{ currentFeatured.name }}
+                                        </h4>
+                                        <p class="text-[11px] text-[#6E6A63] line-clamp-1 mt-0.5 font-normal">
+                                            {{ currentFeatured.subtitle || 'Unit prima, AC sejuk, audio bluetooth jernih.' }}
+                                        </p>
+                                    </div>
+
+                                    <div class="mt-2 flex items-center justify-between">
+                                        <span class="text-xs font-bold text-[#141413]">
+                                            {{ formatRupiah(currentFeatured.price_daily) }}<span class="text-[10px] text-[#6E6A63] font-normal">/hari</span>
+                                        </span>
+                                        <Link
+                                            :href="`/armada/${currentFeatured.slug || currentFeatured.id}`"
+                                            class="text-[11px] font-bold text-[#141413] hover:text-[#B38E4F] transition flex items-center gap-1"
+                                        >
+                                            <span>Detail</span>
+                                            <span>→</span>
+                                        </Link>
+                                    </div>
                                 </div>
                             </div>
 
-                            <!-- Quick Metrics Strip -->
-                            <div class="mt-10 flex items-center gap-8 border-t-0 pt-2">
-                                <div>
-                                    <div class="font-headline-md text-2xl font-bold text-on-surface">1,250+</div>
-                                    <div class="font-body-sm text-xs text-on-surface-variant mt-0.5">Unit Terawat</div>
+                            <!-- Carousel Controls (Slider indicators and Next/Prev buttons) -->
+                            <div class="mt-4 pt-3 border-t border-[#EAE5DB] flex items-center justify-between">
+                                <div class="flex items-center gap-1.5">
+                                    <span
+                                        v-for="(v, vIdx) in featuredVehicles"
+                                        :key="vIdx"
+                                        class="h-1.5 rounded-full transition-all duration-300"
+                                        :class="[
+                                            activeFeaturedIndex % featuredVehicles.length === vIdx
+                                                ? 'w-5 bg-[#141413]'
+                                                : 'w-1.5 bg-[#D9D2C3]'
+                                        ]"
+                                    ></span>
                                 </div>
-                                <div class="h-8 w-px bg-surface-variant"></div>
-                                <div>
-                                    <div class="font-headline-md text-2xl font-bold text-on-surface">4.9 / 5.0</div>
-                                    <div class="font-body-sm text-xs text-on-surface-variant mt-0.5">Rating Google (4.8k+)</div>
-                                </div>
-                                <div class="h-8 w-px bg-surface-variant"></div>
-                                <div>
-                                    <div class="font-headline-md text-2xl font-bold text-primary">0%</div>
-                                    <div class="font-body-sm text-xs text-on-surface-variant mt-0.5">Biaya Tersembunyi</div>
+                                <div class="flex items-center gap-1.5">
+                                    <button
+                                        type="button"
+                                        @click="prevFeatured"
+                                        class="w-7 h-7 rounded-full bg-[#EFECE4] hover:bg-[#D9D2C3] text-[#141413] flex items-center justify-center transition active:scale-95"
+                                        aria-label="Unit Sebelumnya"
+                                    >
+                                        <span class="material-symbols-outlined text-[15px]">chevron_left</span>
+                                    </button>
+                                    <button
+                                        type="button"
+                                        @click="nextFeatured"
+                                        class="w-7 h-7 rounded-full bg-[#141413] hover:bg-black text-white flex items-center justify-center transition active:scale-95"
+                                        aria-label="Unit Berikutnya"
+                                    >
+                                        <span class="material-symbols-outlined text-[15px]">chevron_right</span>
+                                    </button>
                                 </div>
                             </div>
                         </div>
 
-                        <!-- Right: Interactive Quick Booking Search Card -->
-                        <div class="lg:col-span-6">
-                            <div class="relative rounded-2xl bg-surface-container-lowest p-6 shadow-xl lg:p-8 border border-surface-container-highest/60">
-                                <!-- Category Segment Switch -->
-                                <div class="flex rounded-xl bg-surface-container p-1.5" id="vehicle-type-container">
-                                    <button
-                                        type="button"
-                                        @click="bookingVehicleType = 'mobil'"
-                                        class="flex flex-1 items-center justify-center gap-2 rounded-lg py-2.5 font-title-md text-sm font-semibold transition-all"
-                                        :class="[
-                                            bookingVehicleType === 'mobil'
-                                                ? 'bg-surface-container-lowest shadow-sm text-primary'
-                                                : 'text-on-surface-variant hover:text-on-surface'
-                                        ]"
-                                    >
-                                        <span class="material-symbols-outlined text-[20px]">directions_car</span>
-                                        <span>Rental Mobil</span>
-                                    </button>
-                                    <button
-                                        type="button"
-                                        @click="bookingVehicleType = 'motor'"
-                                        class="flex flex-1 items-center justify-center gap-2 rounded-lg py-2.5 font-title-md text-sm font-semibold transition-all"
-                                        :class="[
-                                            bookingVehicleType === 'motor'
-                                                ? 'bg-surface-container-lowest shadow-sm text-primary'
-                                                : 'text-on-surface-variant hover:text-on-surface'
-                                        ]"
-                                    >
-                                        <span class="material-symbols-outlined text-[20px]">two_wheeler</span>
-                                        <span>Rental Motor</span>
-                                    </button>
+                        <!-- Panel 2: Real Operational Facts (Bottom Center Floating Glass Panel) -->
+                        <div class="md:col-span-6 lg:col-span-4 bg-white/80 backdrop-blur-xl border border-white/60 rounded-3xl p-5 shadow-2xl flex items-center justify-around text-center">
+                            <div class="px-2">
+                                <span class="material-symbols-outlined text-[20px] text-[#B38E4F] block mx-auto mb-1">directions_car</span>
+                                <div class="font-serif text-xl sm:text-2xl font-bold text-[#141413]">11+ Unit</div>
+                                <div class="text-[10px] text-[#6E6A63] font-medium mt-0.5">Armada Siap Jalan</div>
+                            </div>
+                            <div class="h-10 w-px bg-[#D9D2C3]"></div>
+                            <div class="px-2">
+                                <span class="material-symbols-outlined text-[20px] text-[#B38E4F] block mx-auto mb-1">location_on</span>
+                                <div class="font-serif text-xl sm:text-2xl font-bold text-[#141413]">4 Hub</div>
+                                <div class="text-[10px] text-[#6E6A63] font-medium mt-0.5">Garasi Strategis</div>
+                            </div>
+                            <div class="h-10 w-px bg-[#D9D2C3]"></div>
+                            <div class="px-2">
+                                <span class="material-symbols-outlined text-[20px] text-[#B38E4F] block mx-auto mb-1">verified_user</span>
+                                <div class="font-serif text-xl sm:text-2xl font-bold text-[#141413]">100%</div>
+                                <div class="text-[10px] text-[#6E6A63] font-medium mt-0.5">Proteksi Asuransi</div>
+                            </div>
+                        </div>
+
+                        <!-- Panel 3: Dark Accent Card / Quick Concierge (Bottom Right Floating Panel) -->
+                        <div class="md:col-span-12 lg:col-span-3 bg-[#141413]/90 backdrop-blur-xl border border-white/15 rounded-3xl p-5 text-white shadow-2xl flex flex-col justify-between">
+                            <div class="flex items-center justify-between">
+                                <div class="w-8 h-8 rounded-full bg-[#262523] text-[#DFC8A5] flex items-center justify-center">
+                                    <span class="material-symbols-outlined text-[17px]">support_agent</span>
                                 </div>
+                                <a
+                                    :href="getHeroWhatsAppSearchUrl()"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    class="w-8 h-8 rounded-full bg-white/15 hover:bg-white text-white hover:text-[#141413] flex items-center justify-center transition active:scale-95"
+                                    title="Hubungi WhatsApp"
+                                    aria-label="Hubungi WhatsApp"
+                                >
+                                    <span class="text-xs font-bold">↗</span>
+                                </a>
+                            </div>
 
-                                <!-- Booking Form Elements -->
-                                <form class="mt-6 space-y-4" @submit="handleSearchVehicles">
-                                    <!-- Layanan Mode Selector -->
-                                    <div class="rounded-xl bg-surface-container-low p-3.5 border border-surface-container-highest/60">
-                                        <span class="block font-label-badge text-[11px] uppercase text-on-surface-variant mb-2 font-bold tracking-wider">
-                                            Pilihan Tipe Layanan
-                                        </span>
-                                        <div class="grid grid-cols-2 gap-2">
-                                            <label class="flex cursor-pointer items-center gap-2.5 rounded-lg bg-surface-container-lowest px-3 py-2 text-on-surface shadow-xs transition hover:bg-surface-bright border border-surface-container-highest/40">
-                                                <input
-                                                    v-model="serviceType"
-                                                    type="radio"
-                                                    value="lepas_kunci"
-                                                    class="h-4 w-4 text-primary focus:ring-0"
-                                                />
-                                                <span class="font-body-sm text-xs font-semibold">Lepas Kunci (24 Jam)</span>
-                                            </label>
-                                            <label class="flex cursor-pointer items-center gap-2.5 rounded-lg bg-surface-container-lowest px-3 py-2 text-on-surface shadow-xs transition hover:bg-surface-bright border border-surface-container-highest/40">
-                                                <input
-                                                    v-model="serviceType"
-                                                    type="radio"
-                                                    value="dengan_supir"
-                                                    class="h-4 w-4 text-primary focus:ring-0"
-                                                />
-                                                <span class="font-body-sm text-xs font-semibold">Dengan Supir</span>
-                                            </label>
-                                        </div>
-                                    </div>
-
-                                    <!-- Pickup Location Dropdown -->
-                                    <div>
-                                        <label class="mb-1.5 block font-title-md text-xs font-semibold text-on-surface">
-                                            Lokasi Pengambilan & Pengembalian
-                                        </label>
-                                        <div class="relative">
-                                            <span class="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-primary text-[20px]">pin_drop</span>
-                                            <select
-                                                v-model="selectedLocation"
-                                                class="w-full appearance-none rounded-xl bg-surface-container-low py-3 pl-11 pr-10 font-body-md text-xs sm:text-sm text-on-surface focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary border border-surface-container-highest/60"
-                                            >
-                                                <option
-                                                    v-for="loc in garageLocations"
-                                                    :key="loc.id"
-                                                    :value="loc.name"
-                                                >
-                                                    {{ loc.name }}
-                                                </option>
-                                            </select>
-                                            <span class="material-symbols-outlined absolute right-3.5 top-1/2 -translate-y-1/2 text-on-surface-variant pointer-events-none text-[20px]">expand_more</span>
-                                        </div>
-                                    </div>
-
-                                    <!-- Date & Time Pickers Grid -->
-                                    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                                        <!-- Mulai Sewa -->
-                                        <div>
-                                            <label class="mb-1.5 block font-title-md text-xs font-semibold text-on-surface">Mulai Sewa</label>
-                                            <div class="space-y-2">
-                                                <div class="relative">
-                                                    <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-primary text-[18px]">calendar_today</span>
-                                                    <input
-                                                        v-model="startDate"
-                                                        type="date"
-                                                        class="w-full rounded-xl bg-surface-container-low py-2.5 pl-9 pr-3 font-spec-data text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-primary border border-surface-container-highest/60"
-                                                    />
-                                                </div>
-                                                <div class="relative">
-                                                    <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-primary text-[18px]">schedule</span>
-                                                    <select
-                                                        v-model="startTime"
-                                                        class="w-full appearance-none rounded-xl bg-surface-container-low py-2 pl-9 pr-8 font-spec-data text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-primary border border-surface-container-highest/60"
-                                                    >
-                                                        <option>08:00 WIB</option>
-                                                        <option>10:00 WIB</option>
-                                                        <option>13:00 WIB</option>
-                                                        <option>17:00 WIB</option>
-                                                        <option>20:00 WIB</option>
-                                                    </select>
-                                                    <span class="material-symbols-outlined absolute right-2.5 top-1/2 -translate-y-1/2 text-on-surface-variant pointer-events-none text-[16px]">expand_more</span>
-                                                </div>
-                                            </div>
-                                        </div>
-
-                                        <!-- Selesai Sewa -->
-                                        <div>
-                                            <label class="mb-1.5 block font-title-md text-xs font-semibold text-on-surface">Selesai Sewa</label>
-                                            <div class="space-y-2">
-                                                <div class="relative">
-                                                    <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-tertiary-container text-[18px]">event_repeat</span>
-                                                    <input
-                                                        v-model="endDate"
-                                                        type="date"
-                                                        class="w-full rounded-xl bg-surface-container-low py-2.5 pl-9 pr-3 font-spec-data text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-primary border border-surface-container-highest/60"
-                                                    />
-                                                </div>
-                                                <div class="relative">
-                                                    <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-tertiary-container text-[18px]">schedule</span>
-                                                    <select
-                                                        v-model="endTime"
-                                                        class="w-full appearance-none rounded-xl bg-surface-container-low py-2 pl-9 pr-8 font-spec-data text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-primary border border-surface-container-highest/60"
-                                                    >
-                                                        <option>08:00 WIB (Durasi 2 Hari)</option>
-                                                        <option>10:00 WIB</option>
-                                                        <option>13:00 WIB</option>
-                                                        <option>17:00 WIB</option>
-                                                        <option>20:00 WIB</option>
-                                                    </select>
-                                                    <span class="material-symbols-outlined absolute right-2.5 top-1/2 -translate-y-1/2 text-on-surface-variant pointer-events-none text-[16px]">expand_more</span>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    <!-- Call to Action Buttons -->
-                                    <div class="pt-2 flex flex-col sm:flex-row gap-2.5">
-                                        <button
-                                            type="submit"
-                                            class="flex-1 flex items-center justify-center gap-2 rounded-xl bg-primary py-3 px-6 font-title-md text-sm font-semibold text-on-primary shadow-md transition hover:bg-primary-container active:scale-[0.99]"
-                                        >
-                                            <span class="material-symbols-outlined text-[20px]">search</span>
-                                            <span>Cari {{ bookingVehicleType === 'motor' ? 'Motor' : 'Mobil' }} Tersedia</span>
-                                        </button>
-                                        <a
-                                            :href="getHeroWhatsAppSearchUrl()"
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            class="flex items-center justify-center gap-1.5 px-4 py-3 rounded-xl bg-tertiary-container text-white font-title-md text-xs font-semibold shadow-xs hover:bg-tertiary transition"
-                                        >
-                                            <span class="material-symbols-outlined text-[18px]">chat</span>
-                                            <span>Chat Admin</span>
-                                        </a>
-                                    </div>
-
-                                    <div class="flex items-center justify-center gap-4 pt-1 text-center font-spec-data text-xs text-on-surface-variant">
-                                        <span class="flex items-center gap-1">
-                                            <span class="material-symbols-outlined text-[15px] text-tertiary">check</span>
-                                            Harga Bersih Termasuk Pajak
-                                        </span>
-                                        <span class="flex items-center gap-1">
-                                            <span class="material-symbols-outlined text-[15px] text-tertiary">check</span>
-                                            Tanpa Biaya Tersembunyi
-                                        </span>
-                                    </div>
-                                </form>
+                            <div class="mt-4">
+                                <h4 class="font-serif text-base font-bold text-[#FAF8F5]">
+                                    Layanan Concierge
+                                </h4>
+                                <p class="text-[11px] text-[#D9D2C3] leading-relaxed mt-1">
+                                    Konsultasikan kebutuhan rute perjalanan Anda. Tim kami standby 24 jam untuk verifikasi instan.
+                                </p>
                             </div>
                         </div>
                     </div>
                 </div>
             </section>
 
-            <!-- SECTION: ARMADA MOBIL UNGGULAN (Stitch Reference) -->
-            <section id="armada-mobil" class="w-full py-16 lg:py-24 scroll-mt-20">
-                <div class="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
-                    <!-- Section Header & Filter Tabs -->
-                    <div class="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+            <!-- SECTION: FLOATING BOOKING & SEARCH CONSOLE -->
+            <section class="relative z-20 -mt-6 sm:-mt-8 w-full max-w-5xl mx-auto px-2">
+                <div class="bg-white/95 backdrop-blur-2xl rounded-3xl sm:rounded-full p-4 sm:p-5 border border-[#EAE5DB] shadow-[0_20px_45px_rgba(20,20,19,0.08)]">
+                    <form @submit="handleSearchVehicles" class="flex flex-col lg:flex-row items-stretch lg:items-center gap-3 sm:gap-4">
+                        <!-- Mode Segment Switcher -->
+                        <div class="flex rounded-full bg-[#EFECE4] p-1 shrink-0">
+                            <button
+                                type="button"
+                                @click="bookingVehicleType = 'mobil'"
+                                class="flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-bold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B38E4F]"
+                                :class="[
+                                    bookingVehicleType === 'mobil'
+                                        ? 'bg-[#141413] text-white shadow-xs'
+                                        : 'text-[#524E48] hover:text-[#141413]'
+                                ]"
+                            >
+                                <span class="material-symbols-outlined text-[16px]">directions_car</span>
+                                <span>Mobil</span>
+                            </button>
+                            <button
+                                type="button"
+                                @click="bookingVehicleType = 'motor'"
+                                class="flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-bold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B38E4F]"
+                                :class="[
+                                    bookingVehicleType === 'motor'
+                                        ? 'bg-[#141413] text-white shadow-xs'
+                                        : 'text-[#524E48] hover:text-[#141413]'
+                                ]"
+                            >
+                                <span class="material-symbols-outlined text-[16px]">two_wheeler</span>
+                                <span>Motor</span>
+                            </button>
+                        </div>
+
+                        <!-- Driver Option Pill Toggle -->
+                        <div class="flex items-center gap-1 bg-[#F7F5F0] rounded-full px-3 py-1.5 border border-[#EAE5DB] shrink-0 text-xs">
+                            <label class="cursor-pointer flex items-center gap-1.5 text-xs font-semibold text-[#141413]">
+                                <input
+                                    v-model="serviceType"
+                                    type="radio"
+                                    value="lepas_kunci"
+                                    class="text-[#141413] focus:ring-0"
+                                />
+                                <span>Lepas Kunci</span>
+                            </label>
+                            <span class="text-[#D9D2C3] mx-1">|</span>
+                            <label class="cursor-pointer flex items-center gap-1.5 text-xs font-semibold text-[#141413]">
+                                <input
+                                    v-model="serviceType"
+                                    type="radio"
+                                    value="dengan_supir"
+                                    class="text-[#141413] focus:ring-0"
+                                />
+                                <span>Dengan Supir</span>
+                            </label>
+                        </div>
+
+                        <!-- Location Select Dropdown -->
+                        <div class="flex-1 relative">
+                            <span class="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-[#B38E4F] text-[18px]">
+                                pin_drop
+                            </span>
+                            <select
+                                v-model="selectedLocation"
+                                class="w-full appearance-none rounded-full bg-[#F7F5F0] py-2.5 pl-9 pr-8 text-xs font-medium text-[#141413] border border-[#EAE5DB] focus:outline-none focus:ring-2 focus:ring-[#B38E4F]"
+                                aria-label="Pilih Lokasi Garasi"
+                            >
+                                <option
+                                    v-for="loc in garageLocations"
+                                    :key="loc.id"
+                                    :value="loc.name"
+                                >
+                                    {{ loc.name }}
+                                </option>
+                            </select>
+                            <span class="material-symbols-outlined absolute right-3 top-1/2 -translate-y-1/2 text-[#878278] pointer-events-none text-[16px]">
+                                expand_more
+                            </span>
+                        </div>
+
+                        <!-- Date Start Input -->
+                        <div class="relative shrink-0">
+                            <input
+                                v-model="startDate"
+                                type="date"
+                                class="rounded-full bg-[#F7F5F0] py-2.5 px-4 text-xs font-medium text-[#141413] border border-[#EAE5DB] focus:outline-none focus:ring-2 focus:ring-[#B38E4F]"
+                                aria-label="Tanggal Mulai Sewa"
+                            />
+                        </div>
+
+                        <!-- Action Button -->
+                        <button
+                            type="submit"
+                            class="px-6 py-2.5 rounded-full bg-[#141413] hover:bg-black text-white text-xs font-bold tracking-wide transition shadow-sm active:scale-95 flex items-center justify-center gap-2 shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B38E4F]"
+                        >
+                            <span class="material-symbols-outlined text-[17px]">search</span>
+                            <span>Cari Unit</span>
+                        </button>
+                    </form>
+                </div>
+            </section>
+
+            <!-- SECTION: ARMADA MOBIL UNGGULAN -->
+            <section id="armada-mobil" class="w-full py-16 sm:py-20 scroll-mt-24">
+                <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-6 pb-8 border-b border-[#EAE5DB]">
+                    <div>
+                        <span class="text-xs uppercase tracking-widest text-[#B38E4F] font-bold block mb-1">
+                            Koleksi Roda Empat
+                        </span>
+                        <h2 class="font-serif text-2xl sm:text-3xl lg:text-4xl font-bold text-[#141413]">
+                            Armada Mobil Siap Jalan
+                        </h2>
+                        <p class="text-xs sm:text-sm text-[#524E48] mt-1.5 max-w-xl">
+                            Seluruh unit menjalani inspeksi mekanis 40 titik serta pembersihan kabin secara menyeluruh sebelum diserahterimakan.
+                        </p>
+                    </div>
+
+                    <!-- Filter Chips -->
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button
+                            type="button"
+                            @click="carFilter = 'all'"
+                            class="rounded-full px-4 py-2 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B38E4F]"
+                            :class="[
+                                carFilter === 'all'
+                                    ? 'bg-[#141413] text-white shadow-xs'
+                                    : 'bg-white text-[#4A4742] hover:bg-[#EFECE4] border border-[#EAE5DB]'
+                            ]"
+                        >
+                            Semua Mobil
+                        </button>
+                        <button
+                            type="button"
+                            @click="carFilter = 'city'"
+                            class="rounded-full px-4 py-2 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B38E4F]"
+                            :class="[
+                                carFilter === 'city'
+                                    ? 'bg-[#141413] text-white shadow-xs'
+                                    : 'bg-white text-[#4A4742] hover:bg-[#EFECE4] border border-[#EAE5DB]'
+                            ]"
+                        >
+                            City Car
+                        </button>
+                        <button
+                            type="button"
+                            @click="carFilter = 'mpv'"
+                            class="rounded-full px-4 py-2 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B38E4F]"
+                            :class="[
+                                carFilter === 'mpv'
+                                    ? 'bg-[#141413] text-white shadow-xs'
+                                    : 'bg-white text-[#4A4742] hover:bg-[#EFECE4] border border-[#EAE5DB]'
+                            ]"
+                        >
+                            Family MPV & Hybrid
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Cars Grid -->
+                <div class="mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                    <VehicleCard
+                        v-for="car in filteredCars"
+                        :key="car.id"
+                        :vehicle="car"
+                        @open-detail="openDetailModal"
+                    />
+                </div>
+
+                <!-- Editorial Weekly Promo Banner -->
+                <div class="mt-12 rounded-3xl bg-[#141413] text-white p-8 sm:p-10 border border-white/10 shadow-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+                    <div class="space-y-2">
+                        <span class="px-3 py-1 rounded-full bg-white/10 text-[#DFC8A5] text-[11px] font-bold tracking-wider uppercase border border-white/15">
+                            Penawaran Spesial
+                        </span>
+                        <h3 class="font-serif text-xl sm:text-2xl font-bold text-[#FAF8F5]">
+                            Sewa 5 Hari, Nikmati Tambahan 1 Hari Tanpa Biaya
+                        </h3>
+                        <p class="text-xs sm:text-sm text-[#D9D2C3] max-w-xl leading-relaxed">
+                            Berlaku untuk rental unit Avanza, Xpander, dan Innova Zenix. Cocok untuk perjalanan dinas maupun agenda liburan keluarga Anda.
+                        </p>
+                    </div>
+
+                    <a
+                        href="https://wa.me/6281288889999?text=Halo%20X-RENT,%20saya%20tertarik%20dengan%20Promo%20Mingguan%20Sewa%205%20Hari%20Gratis%201%20Hari"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="px-6 py-3.5 rounded-full bg-[#FAF8F5] text-[#141413] hover:bg-white text-xs font-bold tracking-wide transition shadow-sm shrink-0 active:scale-95"
+                    >
+                        Konsultasi via WhatsApp
+                    </a>
+                </div>
+            </section>
+
+            <!-- SECTION: ARMADA MOTOR PILIHAN -->
+            <section id="armada-motor" class="w-full py-16 sm:py-20 scroll-mt-24 border-t border-[#EAE5DB]">
+                <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-6 pb-8 border-b border-[#EAE5DB]">
+                    <div>
+                        <span class="text-xs uppercase tracking-widest text-[#B38E4F] font-bold block mb-1">
+                            Mobilitas Roda Dua
+                        </span>
+                        <h2 class="font-serif text-2xl sm:text-3xl lg:text-4xl font-bold text-[#141413]">
+                            Armada Motor Matic & Gaya Hidup
+                        </h2>
+                        <p class="text-xs sm:text-sm text-[#524E48] mt-1.5 max-w-xl">
+                            Setiap sewa motor dilengkapi 2 buah Helm SNI higienis, 2 jas hujan tebal, serta holder smartphone anti-air di stang tanpa biaya tambahan.
+                        </p>
+                    </div>
+
+                    <!-- Motor Filter Chips -->
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button
+                            type="button"
+                            @click="motorFilter = 'all'"
+                            class="rounded-full px-4 py-2 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B38E4F]"
+                            :class="[
+                                motorFilter === 'all'
+                                    ? 'bg-[#141413] text-white shadow-xs'
+                                    : 'bg-white text-[#4A4742] hover:bg-[#EFECE4] border border-[#EAE5DB]'
+                            ]"
+                        >
+                            Semua Motor
+                        </button>
+                        <button
+                            type="button"
+                            @click="motorFilter = 'maxi'"
+                            class="rounded-full px-4 py-2 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B38E4F]"
+                            :class="[
+                                motorFilter === 'maxi'
+                                    ? 'bg-[#141413] text-white shadow-xs'
+                                    : 'bg-white text-[#4A4742] hover:bg-[#EFECE4] border border-[#EAE5DB]'
+                            ]"
+                        >
+                            Maxi Scooter
+                        </button>
+                        <button
+                            type="button"
+                            @click="motorFilter = 'retro'"
+                            class="rounded-full px-4 py-2 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B38E4F]"
+                            :class="[
+                                motorFilter === 'retro'
+                                    ? 'bg-[#141413] text-white shadow-xs'
+                                    : 'bg-white text-[#4A4742] hover:bg-[#EFECE4] border border-[#EAE5DB]'
+                            ]"
+                        >
+                            Retro & Sport
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Motors Grid -->
+                <div class="mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                    <VehicleCard
+                        v-for="motor in filteredMotors"
+                        :key="motor.id"
+                        :vehicle="motor"
+                        @open-detail="openDetailModal"
+                    />
+                </div>
+            </section>
+
+            <!-- SECTION: STANDAR LAYANAN & KEUNGGULAN (4 Editorial Pillars) -->
+            <section class="w-full py-16 sm:py-20 border-t border-[#EAE5DB]">
+                <div class="text-center max-w-2xl mx-auto mb-14">
+                    <span class="text-xs uppercase tracking-widest text-[#B38E4F] font-bold block mb-1">
+                        Keamanan & Presisi
+                    </span>
+                    <h2 class="font-serif text-2xl sm:text-3xl lg:text-4xl font-bold text-[#141413]">
+                        Standar Layanan X-RENT
+                    </h2>
+                    <p class="text-xs sm:text-sm text-[#524E48] mt-2 leading-relaxed">
+                        Komitmen penuh pada keselamatan, transparansi tarif tanpa biaya tersembunyi, dan kenyamanan waktu perjalanan Anda.
+                    </p>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                    <!-- Pillar 1 -->
+                    <div class="rounded-3xl bg-white p-7 border border-[#EAE5DB] shadow-xs flex flex-col justify-between">
                         <div>
-                            <div class="flex items-center gap-2">
-                                <span class="h-2 w-8 rounded-full bg-primary"></span>
-                                <span class="font-label-badge text-xs uppercase tracking-wider text-primary font-bold">
-                                    Koleksi Kendaraan Roda 4
-                                </span>
+                            <div class="w-12 h-12 rounded-2xl bg-[#F7F5F0] text-[#141413] flex items-center justify-center mb-5 border border-[#EAE5DB]">
+                                <span class="material-symbols-outlined text-2xl">build_circle</span>
                             </div>
-                            <h2 class="mt-2 font-headline-lg text-2xl lg:text-3xl font-bold text-on-surface">
-                                Armada Mobil Unggulan & Siap Pakai
-                            </h2>
-                            <p class="mt-1 font-body-md text-sm text-on-surface-variant">
-                                Seluruh armada menjalani inspeksi mekanis 40 titik serta sanitasi kabin berkala sebelum serah terima.
+                            <h3 class="font-serif text-base font-bold text-[#141413] mb-2">Inspeksi 40 Titik</h3>
+                            <p class="text-xs text-[#524E48] leading-relaxed">
+                                Pengecekan ketebalan rem, tekanan ban, oli mesin, dan pendingin kabin dilakukan secara berkala sebelum serah terima unit.
                             </p>
                         </div>
+                    </div>
 
-                        <!-- Filter Chips -->
-                        <div class="flex flex-wrap items-center gap-2">
-                            <button
-                                type="button"
-                                @click="carFilter = 'all'"
-                                class="rounded-lg px-4 py-2 font-title-md text-xs font-semibold transition"
-                                :class="[
-                                    carFilter === 'all'
-                                        ? 'bg-primary text-on-primary shadow-sm'
-                                        : 'bg-surface-container-high text-on-surface hover:bg-surface-variant'
-                                ]"
-                            >
-                                Semua Mobil
-                            </button>
-                            <button
-                                type="button"
-                                @click="carFilter = 'city'"
-                                class="rounded-lg px-4 py-2 font-title-md text-xs font-semibold transition"
-                                :class="[
-                                    carFilter === 'city'
-                                        ? 'bg-primary text-on-primary shadow-sm'
-                                        : 'bg-surface-container-high text-on-surface hover:bg-surface-variant'
-                                ]"
-                            >
-                                City Car
-                            </button>
-                            <button
-                                type="button"
-                                @click="carFilter = 'mpv'"
-                                class="rounded-lg px-4 py-2 font-title-md text-xs font-semibold transition"
-                                :class="[
-                                    carFilter === 'mpv'
-                                        ? 'bg-primary text-on-primary shadow-sm'
-                                        : 'bg-surface-container-high text-on-surface hover:bg-surface-variant'
-                                ]"
-                            >
-                                Family MPV
-                            </button>
+                    <!-- Pillar 2 -->
+                    <div class="rounded-3xl bg-white p-7 border border-[#EAE5DB] shadow-xs flex flex-col justify-between">
+                        <div>
+                            <div class="w-12 h-12 rounded-2xl bg-[#F7F5F0] text-[#141413] flex items-center justify-center mb-5 border border-[#EAE5DB]">
+                                <span class="material-symbols-outlined text-2xl">verified_user</span>
+                            </div>
+                            <h3 class="font-serif text-base font-bold text-[#141413] mb-2">Proteksi All-Risk</h3>
+                            <p class="text-xs text-[#524E48] leading-relaxed">
+                                Seluruh armada kami telah dilindungi asuransi resmi dari potensi risiko di perjalanan tanpa beban premi tersembunyi.
+                            </p>
                         </div>
                     </div>
 
-                    <!-- Car Grid Matrix -->
-                    <div class="mt-10 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-                        <VehicleCard
-                            v-for="car in filteredCars"
-                            :key="car.id"
-                            :vehicle="car"
-                            @open-detail="openDetailModal"
-                        />
+                    <!-- Pillar 3 -->
+                    <div class="rounded-3xl bg-white p-7 border border-[#EAE5DB] shadow-xs flex flex-col justify-between">
+                        <div>
+                            <div class="w-12 h-12 rounded-2xl bg-[#F7F5F0] text-[#141413] flex items-center justify-center mb-5 border border-[#EAE5DB]">
+                                <span class="material-symbols-outlined text-2xl">support_agent</span>
+                            </div>
+                            <h3 class="font-serif text-base font-bold text-[#141413] mb-2">Roadside Siaga 24 Jam</h3>
+                            <p class="text-xs text-[#524E48] leading-relaxed">
+                                Bantuan teknis darurat tersedia nonstop untuk memastikan perjalanan dinas maupun liburan Anda tetap aman dan lancar.
+                            </p>
+                        </div>
                     </div>
 
-                    <!-- Banner Promo Lepas Kunci (Stitch Reference) -->
-                    <div class="mt-12 overflow-hidden rounded-2xl bg-gradient-to-r from-primary to-primary-container p-6 text-on-primary lg:p-8 shadow-xl">
-                        <div class="flex flex-col items-start justify-between gap-6 md:flex-row md:items-center">
-                            <div class="space-y-1.5">
-                                <span class="rounded-full bg-on-primary/20 px-3 py-1 font-label-badge text-[11px] uppercase tracking-wider text-on-primary font-bold">
-                                    Promo Mingguan Spesial
-                                </span>
-                                <h4 class="font-headline-md text-xl lg:text-2xl font-bold text-on-primary">
-                                    Sewa 5 Hari, Gratis Tambahan 1 Hari!
-                                </h4>
-                                <p class="font-body-md text-sm text-on-primary-container max-w-xl">
-                                    Berlaku untuk rental unit Avanza, Xpander, dan Innova Zenix. Nikmati fleksibilitas ekstra untuk perjalanan dinas maupun liburan keluarga Anda.
+                    <!-- Pillar 4 -->
+                    <div class="rounded-3xl bg-white p-7 border border-[#EAE5DB] shadow-xs flex flex-col justify-between">
+                        <div>
+                            <div class="w-12 h-12 rounded-2xl bg-[#F7F5F0] text-[#141413] flex items-center justify-center mb-5 border border-[#EAE5DB]">
+                                <span class="material-symbols-outlined text-2xl">local_shipping</span>
+                            </div>
+                            <h3 class="font-serif text-base font-bold text-[#141413] mb-2">Antar-Jemput Tepat Waktu</h3>
+                            <p class="text-xs text-[#524E48] leading-relaxed">
+                                Layanan serah terima langsung di Terminal Bandara Soetta, Stasiun Gambir, hotel, maupun alamat tempat tinggal Anda.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SECTION: KETENTUAN & SYARAT SEWA -->
+            <section id="syarat" class="w-full py-16 sm:py-20 border-t border-[#EAE5DB] scroll-mt-24">
+                <div class="text-center max-w-2xl mx-auto mb-14">
+                    <span class="text-xs uppercase tracking-widest text-[#B38E4F] font-bold block mb-1">
+                        Prosedur Jelas
+                    </span>
+                    <h2 class="font-serif text-2xl sm:text-3xl lg:text-4xl font-bold text-[#141413]">
+                        Persyaratan Sewa Kendaraan
+                    </h2>
+                    <p class="text-xs sm:text-sm text-[#524E48] mt-2">
+                        Verifikasi data ringkas melalui WhatsApp. Kami tidak menahan dokumen asli berharga milik Anda.
+                    </p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <!-- Motor -->
+                    <div class="rounded-3xl bg-white p-7 border border-[#EAE5DB] shadow-xs space-y-5">
+                        <div class="flex items-center gap-3.5">
+                            <div class="w-10 h-10 rounded-full bg-[#141413] text-white flex items-center justify-center">
+                                <span class="material-symbols-outlined text-[20px]">two_wheeler</span>
+                            </div>
+                            <div>
+                                <h3 class="font-serif font-bold text-sm text-[#141413]">Rental Motor</h3>
+                                <span class="text-[11px] text-[#B38E4F] font-semibold">Khusus Lepas Kunci</span>
+                            </div>
+                        </div>
+
+                        <ul class="space-y-3 text-xs text-[#524E48]">
+                            <li class="flex items-start gap-2.5">
+                                <span class="material-symbols-outlined text-[16px] text-[#141413] shrink-0 mt-0.5">check</span>
+                                <span>E-KTP asli penyewa yang masih berlaku</span>
+                            </li>
+                            <li class="flex items-start gap-2.5">
+                                <span class="material-symbols-outlined text-[16px] text-[#141413] shrink-0 mt-0.5">check</span>
+                                <span>SIM C aktif resmi dari Kepolisian RI</span>
+                            </li>
+                            <li class="flex items-start gap-2.5">
+                                <span class="material-symbols-outlined text-[16px] text-[#141413] shrink-0 mt-0.5">check</span>
+                                <span>Bukti tiket perjalanan, ID Karyawan, atau akun media sosial aktif</span>
+                            </li>
+                            <li class="flex items-start gap-2.5">
+                                <span class="material-symbols-outlined text-[16px] text-[#141413] shrink-0 mt-0.5">check</span>
+                                <span>Deposit jaminan ringan (Rp 50.000, dikembalikan penuh setelah sewa)</span>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <!-- Mobil Lepas Kunci -->
+                    <div class="rounded-3xl bg-white p-7 border border-[#EAE5DB] shadow-xs space-y-5">
+                        <div class="flex items-center gap-3.5">
+                            <div class="w-10 h-10 rounded-full bg-[#141413] text-white flex items-center justify-center">
+                                <span class="material-symbols-outlined text-[20px]">directions_car</span>
+                            </div>
+                            <div>
+                                <h3 class="font-serif font-bold text-sm text-[#141413]">Mobil Lepas Kunci</h3>
+                                <span class="text-[11px] text-[#B38E4F] font-semibold">Self-Drive 24 Jam</span>
+                            </div>
+                        </div>
+
+                        <ul class="space-y-3 text-xs text-[#524E48]">
+                            <li class="flex items-start gap-2.5">
+                                <span class="material-symbols-outlined text-[16px] text-[#141413] shrink-0 mt-0.5">check</span>
+                                <span>E-KTP asli penyewa & kartu identitas pendukung</span>
+                            </li>
+                            <li class="flex items-start gap-2.5">
+                                <span class="material-symbols-outlined text-[16px] text-[#141413] shrink-0 mt-0.5">check</span>
+                                <span>SIM A aktif yang sah</span>
+                            </li>
+                            <li class="flex items-start gap-2.5">
+                                <span class="material-symbols-outlined text-[16px] text-[#141413] shrink-0 mt-0.5">check</span>
+                                <span>Akun media sosial aktif untuk verifikasi identitas</span>
+                            </li>
+                            <li class="flex items-start gap-2.5">
+                                <span class="material-symbols-outlined text-[16px] text-[#141413] shrink-0 mt-0.5">check</span>
+                                <span>Deposit jaminan unit (Rp 200.000, refundable 100% saat serah terima)</span>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <!-- Mobil Supir -->
+                    <div class="rounded-3xl bg-white p-7 border border-[#EAE5DB] shadow-xs space-y-5">
+                        <div class="flex items-center gap-3.5">
+                            <div class="w-10 h-10 rounded-full bg-[#141413] text-white flex items-center justify-center">
+                                <span class="material-symbols-outlined text-[20px]">person</span>
+                            </div>
+                            <div>
+                                <h3 class="font-serif font-bold text-sm text-[#141413]">Mobil Dengan Supir</h3>
+                                <span class="text-[11px] text-[#B38E4F] font-semibold">Kenyamanan Eksekutif</span>
+                            </div>
+                        </div>
+
+                        <ul class="space-y-3 text-xs text-[#524E48]">
+                            <li class="flex items-start gap-2.5">
+                                <span class="material-symbols-outlined text-[16px] text-[#141413] shrink-0 mt-0.5">check</span>
+                                <span>Cukup E-KTP atau identitas pemesan utama</span>
+                            </li>
+                            <li class="flex items-start gap-2.5">
+                                <span class="material-symbols-outlined text-[16px] text-[#141413] shrink-0 mt-0.5">check</span>
+                                <span>Informasi jadwal dan titik penjemputan</span>
+                            </li>
+                            <li class="flex items-start gap-2.5">
+                                <span class="material-symbols-outlined text-[16px] text-[#141413] shrink-0 mt-0.5">check</span>
+                                <span>Tanpa deposit jaminan unit</span>
+                            </li>
+                            <li class="flex items-start gap-2.5">
+                                <span class="material-symbols-outlined text-[16px] text-[#141413] shrink-0 mt-0.5">check</span>
+                                <span>Supir rapi, ramah, dan berpengalaman rute dalam maupun luar kota</span>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SECTION: JARINGAN HUB GARASI & TITIK SERAH TERIMA -->
+            <section id="lokasi" class="w-full py-16 sm:py-20 border-t border-[#EAE5DB] scroll-mt-24">
+                <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-6 mb-12 pb-6 border-b border-[#EAE5DB]">
+                    <div>
+                        <span class="text-xs uppercase tracking-widest text-[#B38E4F] font-bold block mb-1">
+                            Akses Strategis
+                        </span>
+                        <h2 class="font-serif text-2xl sm:text-3xl lg:text-4xl font-bold text-[#141413]">
+                            Jaringan Garasi & Titik Pengambilan
+                        </h2>
+                        <p class="text-xs sm:text-sm text-[#524E48] mt-1.5 max-w-xl">
+                            Ambil langsung di garasi pusat kami atau manfaatkan layanan antar-jemput ke bandara, stasiun, hotel, dan alamat rumah Anda.
+                        </p>
+                    </div>
+
+                    <div class="flex items-center gap-2 text-xs font-semibold text-[#141413] bg-white px-4 py-2.5 rounded-full border border-[#EAE5DB] shadow-xs">
+                        <span class="w-2 h-2 rounded-full bg-[#15803D]"></span>
+                        <span>Koordinasi Serah Terima 24 Jam Siaga</span>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div
+                        v-for="loc in garageLocations"
+                        :key="loc.id"
+                        class="rounded-3xl bg-white p-7 border border-[#EAE5DB] shadow-xs hover:shadow-md transition-all flex flex-col justify-between"
+                    >
+                        <div class="space-y-4">
+                            <div class="flex items-start justify-between gap-3">
+                                <div>
+                                    <h3 class="font-serif text-base sm:text-lg font-bold text-[#141413]">
+                                        {{ loc.name }}
+                                    </h3>
+                                    <span class="inline-block mt-1 px-3 py-0.5 rounded-full bg-[#F7F5F0] text-[11px] font-semibold text-[#B38E4F] border border-[#EAE5DB]">
+                                        {{ loc.badge }}
+                                    </span>
+                                </div>
+                                <div class="w-10 h-10 rounded-full bg-[#F7F5F0] text-[#141413] flex items-center justify-center shrink-0 border border-[#EAE5DB]">
+                                    <span class="material-symbols-outlined text-[20px]">location_on</span>
+                                </div>
+                            </div>
+
+                            <div class="space-y-2 text-xs text-[#524E48] pt-2 border-t border-[#F7F5F0]">
+                                <p class="flex items-start gap-2">
+                                    <span class="material-symbols-outlined text-[16px] text-[#B38E4F] shrink-0 mt-0.5">pin_drop</span>
+                                    <span class="font-medium text-[#141413]">{{ loc.address }}</span>
+                                </p>
+                                <p class="flex items-center gap-2">
+                                    <span class="material-symbols-outlined text-[16px] text-[#878278] shrink-0">schedule</span>
+                                    <span>{{ loc.hours }}</span>
+                                </p>
+                                <p v-if="loc.notes" class="p-3 bg-[#F7F5F0] rounded-2xl text-[11.5px] leading-relaxed text-[#524E48] mt-2">
+                                    {{ loc.notes }}
                                 </p>
                             </div>
+
+                            <!-- Features List -->
+                            <div v-if="loc.features" class="flex flex-wrap gap-1.5 pt-1">
+                                <span
+                                    v-for="(feat, fIdx) in loc.features"
+                                    :key="fIdx"
+                                    class="px-2.5 py-1 rounded-full bg-[#F7F5F0] text-[11px] text-[#524E48] font-medium border border-[#EAE5DB]"
+                                >
+                                    {{ feat }}
+                                </span>
+                            </div>
+                        </div>
+
+                        <div class="mt-6 pt-4 border-t border-[#EAE5DB] flex items-center gap-3">
                             <a
-                                href="https://wa.me/6281288889999?text=Halo%20X-RENT,%20saya%20tertarik%20dengan%20Promo%20Mingguan%20Sewa%205%20Hari%20Gratis%201%20Hari!"
+                                :href="`https://wa.me/6281288889999?text=${encodeURIComponent('Halo X-RENT, saya ingin sewa unit dengan titik penjemputan di ' + loc.name)}`"
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                class="inline-flex items-center gap-2 rounded-xl bg-surface-container-lowest px-6 py-3 font-title-md text-sm font-bold text-primary shadow-md transition hover:bg-surface-container-low shrink-0"
+                                class="flex-1 inline-flex items-center justify-center gap-2 rounded-full bg-[#141413] text-white py-2.5 px-4 text-xs font-bold hover:bg-black transition active:scale-95 text-center"
                             >
-                                <span>Klaim Promo via WA</span>
-                                <span class="material-symbols-outlined text-[18px]">arrow_forward</span>
+                                <span class="material-symbols-outlined text-[16px]">chat</span>
+                                <span>Reservasi di Sini via WA</span>
+                            </a>
+
+                            <a
+                                :href="`https://maps.google.com/?q=${encodeURIComponent(loc.name + ' ' + loc.address)}`"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                class="inline-flex items-center justify-center gap-1.5 rounded-full bg-[#F7F5F0] text-[#141413] hover:bg-[#EAE5DB] py-2.5 px-4 text-xs font-semibold border border-[#EAE5DB] transition"
+                                title="Petunjuk Arah Google Maps"
+                            >
+                                <span class="material-symbols-outlined text-[16px]">map</span>
+                                <span>Peta</span>
                             </a>
                         </div>
                     </div>
                 </div>
             </section>
 
-            <!-- SECTION: ARMADA MOTOR UNGGULAN (Stitch Reference + UI-First Dummy) -->
-            <section id="armada-motor" class="w-full bg-surface-container-low py-16 lg:py-24 scroll-mt-20">
-                <div class="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
-                    <div class="flex flex-col md:flex-row md:items-end md:justify-between">
-                        <div>
-                            <div class="flex items-center gap-2">
-                                <span class="h-2 w-8 rounded-full bg-tertiary"></span>
-                                <span class="font-label-badge text-xs uppercase tracking-wider text-tertiary font-bold">
-                                    Mobilitas Lincah Dua Roda
-                                </span>
-                            </div>
-                            <h2 class="mt-2 font-headline-lg text-2xl lg:text-3xl font-bold text-on-surface">
-                                Armada Motor Matic & Gaya Hidup
-                            </h2>
-                            <p class="mt-1 font-body-md text-sm text-on-surface-variant">
-                                Semua sewa motor gratis 2 Helm SNI higienis & wangi, jas hujan ganda rangkap 2, dan holder smartphone tahan air.
-                            </p>
-                        </div>
-
-                        <!-- Motor Category Filters -->
-                        <div class="flex items-center gap-2 mt-4 md:mt-0">
-                            <button
-                                type="button"
-                                @click="motorFilter = 'all'"
-                                class="rounded-lg px-4 py-2 font-title-md text-xs font-semibold transition"
-                                :class="[
-                                    motorFilter === 'all'
-                                        ? 'bg-primary text-on-primary shadow-sm'
-                                        : 'bg-surface-container-high text-on-surface hover:bg-surface-variant'
-                                ]"
-                            >
-                                Semua Motor
-                            </button>
-                            <button
-                                type="button"
-                                @click="motorFilter = 'maxi'"
-                                class="rounded-lg px-4 py-2 font-title-md text-xs font-semibold transition"
-                                :class="[
-                                    motorFilter === 'maxi'
-                                        ? 'bg-primary text-on-primary shadow-sm'
-                                        : 'bg-surface-container-high text-on-surface hover:bg-surface-variant'
-                                ]"
-                            >
-                                Maxi Scooter
-                            </button>
-                            <button
-                                type="button"
-                                @click="motorFilter = 'retro'"
-                                class="rounded-lg px-4 py-2 font-title-md text-xs font-semibold transition"
-                                :class="[
-                                    motorFilter === 'retro'
-                                        ? 'bg-primary text-on-primary shadow-sm'
-                                        : 'bg-surface-container-high text-on-surface hover:bg-surface-variant'
-                                ]"
-                            >
-                                Vespa Retro
-                            </button>
-                        </div>
-                    </div>
-
-                    <!-- Motor Grid Cards using VehicleCard Component -->
-                    <div class="mt-10 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-                        <VehicleCard
-                            v-for="motor in filteredMotors"
-                            :key="motor.id"
-                            :vehicle="motor"
-                            @open-detail="openDetailModal"
-                        />
-                    </div>
-                </div>
-            </section>
-
-            <!-- SECTION: KEUNGGULAN LAYANAN X-RENT (Stitch Bento 4 Pillars) -->
-            <section class="w-full py-16 lg:py-24 bg-surface">
-                <div class="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
-                    <div class="text-center max-w-2xl mx-auto">
-                        <span class="font-label-badge text-xs uppercase tracking-wider text-primary font-bold">
-                            Standar Layanan X-RENT
+            <!-- SECTION: PUSAT BANTUAN & FAQ -->
+            <section id="faq" class="w-full py-16 sm:py-20 border-t border-[#EAE5DB] scroll-mt-24">
+                <div class="max-w-3xl mx-auto">
+                    <div class="text-center mb-12">
+                        <span class="text-xs uppercase tracking-widest text-[#B38E4F] font-bold block mb-1">
+                            Informasi Lengkap
                         </span>
-                        <h2 class="mt-2 font-headline-lg text-2xl lg:text-3xl font-bold text-on-surface">
-                            Kenapa 40,000+ Pelanggan Mempercayai Kami?
-                        </h2>
-                        <p class="mt-2 font-body-md text-sm text-on-surface-variant">
-                            Komitmen penuh pada keselamatan, transparansi harga, dan keleluasaan waktu perjalanan Anda tanpa rasa was-was.
-                        </p>
-                    </div>
-
-                    <!-- 4 Pillars Bento Grid -->
-                    <div class="mt-12 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-                        <!-- Pillar 1 -->
-                        <div class="rounded-2xl bg-surface-container-lowest p-6 shadow-sm hover:shadow-md transition border border-surface-container-highest/60">
-                            <div class="flex h-12 w-12 items-center justify-center rounded-xl bg-surface-container-high text-primary mb-5">
-                                <span class="material-symbols-outlined text-2xl">build_circle</span>
-                            </div>
-                            <h3 class="font-headline-sm text-base font-bold text-on-surface mb-2">Inspeksi 40 Titik Mekanis</h3>
-                            <p class="font-body-sm text-xs text-on-surface-variant leading-relaxed">
-                                Pengecekan ketebalan rem, tekanan angin ban, oli mesin, dan AC dilakukan secara teliti sebelum mobil/motor diserahterimakan.
-                            </p>
-                        </div>
-
-                        <!-- Pillar 2 -->
-                        <div class="rounded-2xl bg-surface-container-lowest p-6 shadow-sm hover:shadow-md transition border border-surface-container-highest/60">
-                            <div class="flex h-12 w-12 items-center justify-center rounded-xl bg-surface-container-high text-tertiary mb-5">
-                                <span class="material-symbols-outlined text-2xl">verified_user</span>
-                            </div>
-                            <h3 class="font-headline-sm text-base font-bold text-on-surface mb-2">Asuransi All-Risk Komprehensif</h3>
-                            <p class="font-body-sm text-xs text-on-surface-variant leading-relaxed">
-                                Setiap unit sudah diproteksi asuransi resmi dari risiko insiden di jalan raya tanpa premi tersembunyi yang memberatkan penyewa.
-                            </p>
-                        </div>
-
-                        <!-- Pillar 3 -->
-                        <div class="rounded-2xl bg-surface-container-lowest p-6 shadow-sm hover:shadow-md transition border border-surface-container-highest/60">
-                            <div class="flex h-12 w-12 items-center justify-center rounded-xl bg-surface-container-high text-primary mb-5">
-                                <span class="material-symbols-outlined text-2xl">support_agent</span>
-                            </div>
-                            <h3 class="font-headline-sm text-base font-bold text-on-surface mb-2">Emergency Roadside 24 Jam</h3>
-                            <p class="font-body-sm text-xs text-on-surface-variant leading-relaxed">
-                                Kendala aki drop, ban bocor, atau mobil mogok di jalan? Tim teknisi siaga kami segera meluncur ke lokasi Anda 24 jam nonstop.
-                            </p>
-                        </div>
-
-                        <!-- Pillar 4 -->
-                        <div class="rounded-2xl bg-surface-container-lowest p-6 shadow-sm hover:shadow-md transition border border-surface-container-highest/60">
-                            <div class="flex h-12 w-12 items-center justify-center rounded-xl bg-surface-container-high text-tertiary mb-5">
-                                <span class="material-symbols-outlined text-2xl">local_shipping</span>
-                            </div>
-                            <h3 class="font-headline-sm text-base font-bold text-on-surface mb-2">Antar-Jemput On-Time</h3>
-                            <p class="font-body-sm text-xs text-on-surface-variant leading-relaxed">
-                                Layanan serah terima tepat waktu langsung di lobi hotel, terminal bandara (Soetta & Halim), stasiun kereta, maupun depan pintu rumah.
-                            </p>
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-            <!-- SECTION: PERSYARATAN SEWA (PRD Requirement with Stitch styling) -->
-            <section id="syarat" class="w-full py-16 bg-surface-container-low scroll-mt-20 border-t border-surface-container-highest/60">
-                <div class="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
-                    <div class="text-center max-w-2xl mx-auto mb-12">
-                        <span class="font-label-badge text-xs uppercase tracking-wider text-primary font-bold">
-                            Ketentuan Mudah & Cepat
-                        </span>
-                        <h2 class="mt-2 font-headline-lg text-2xl lg:text-3xl font-bold text-on-surface">
-                            Persyaratan Sewa Mobil & Motor
-                        </h2>
-                        <p class="mt-1 font-body-md text-sm text-on-surface-variant">
-                            Verifikasi data hanya butuh 10-15 menit via WhatsApp. Tanpa form rumit dan tanpa penahanan dokumen asli.
-                        </p>
-                    </div>
-
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-                        <!-- Box 1: Motor (SIM C & KTP) -->
-                        <div class="rounded-2xl bg-surface-container-lowest p-6 shadow-sm border border-surface-container-highest/60 space-y-4">
-                            <div class="flex items-center gap-3">
-                                <div class="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center font-bold">
-                                    <span class="material-symbols-outlined">two_wheeler</span>
-                                </div>
-                                <div>
-                                    <h3 class="font-title-md font-bold text-on-surface text-sm">Rental Motor</h3>
-                                    <span class="text-[11px] text-tertiary font-semibold">Khusus Lepas Kunci</span>
-                                </div>
-                            </div>
-
-                            <ul class="space-y-2.5 text-xs text-on-surface-variant">
-                                <li class="flex items-start gap-2">
-                                    <span class="material-symbols-outlined text-[16px] text-tertiary shrink-0 mt-0.5">check_circle</span>
-                                    <span><strong>E-KTP Asli</strong> penyewa yang masih aktif</span>
-                                </li>
-                                <li class="flex items-start gap-2">
-                                    <span class="material-symbols-outlined text-[16px] text-tertiary shrink-0 mt-0.5">check_circle</span>
-                                    <span><strong>SIM C Aktif</strong> resmi dari Kepolisian RI</span>
-                                </li>
-                                <li class="flex items-start gap-2">
-                                    <span class="material-symbols-outlined text-[16px] text-tertiary shrink-0 mt-0.5">check_circle</span>
-                                    <span>Bukti tiket perjalanan / ID Karyawan / Akun Sosmed</span>
-                                </li>
-                                <li class="flex items-start gap-2">
-                                    <span class="material-symbols-outlined text-[16px] text-tertiary shrink-0 mt-0.5">check_circle</span>
-                                    <span>Deposit jaminan (refundable 100% saat pengembalian)</span>
-                                </li>
-                            </ul>
-                        </div>
-
-                        <!-- Box 2: Mobil Lepas Kunci -->
-                        <div class="rounded-2xl bg-surface-container-lowest p-6 shadow-sm border border-surface-container-highest/60 space-y-4">
-                            <div class="flex items-center gap-3">
-                                <div class="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center font-bold">
-                                    <span class="material-symbols-outlined">directions_car</span>
-                                </div>
-                                <div>
-                                    <h3 class="font-title-md font-bold text-on-surface text-sm">Mobil Lepas Kunci</h3>
-                                    <span class="text-[11px] text-primary font-semibold">Self-Drive 24 Jam</span>
-                                </div>
-                            </div>
-
-                            <ul class="space-y-2.5 text-xs text-on-surface-variant">
-                                <li class="flex items-start gap-2">
-                                    <span class="material-symbols-outlined text-[16px] text-tertiary shrink-0 mt-0.5">check_circle</span>
-                                    <span><strong>E-KTP Asli</strong> & KK / PBB / ID Kantor</span>
-                                </li>
-                                <li class="flex items-start gap-2">
-                                    <span class="material-symbols-outlined text-[16px] text-tertiary shrink-0 mt-0.5">check_circle</span>
-                                    <span><strong>SIM A Aktif</strong> yang sah</span>
-                                </li>
-                                <li class="flex items-start gap-2">
-                                    <span class="material-symbols-outlined text-[16px] text-tertiary shrink-0 mt-0.5">check_circle</span>
-                                    <span>Akun media sosial aktif (Instagram / LinkedIn)</span>
-                                </li>
-                                <li class="flex items-start gap-2">
-                                    <span class="material-symbols-outlined text-[16px] text-tertiary shrink-0 mt-0.5">check_circle</span>
-                                    <span>Deposit jaminan unit (refundable setelah sewa)</span>
-                                </li>
-                            </ul>
-                        </div>
-
-                        <!-- Box 3: Mobil Dengan Supir -->
-                        <div class="rounded-2xl bg-surface-container-lowest p-6 shadow-sm border border-surface-container-highest/60 space-y-4">
-                            <div class="flex items-center gap-3">
-                                <div class="w-10 h-10 rounded-xl bg-tertiary/10 text-tertiary flex items-center justify-center font-bold">
-                                    <span class="material-symbols-outlined">person</span>
-                                </div>
-                                <div>
-                                    <h3 class="font-title-md font-bold text-on-surface text-sm">Mobil + Supir</h3>
-                                    <span class="text-[11px] text-tertiary font-semibold">Paling Praktis & Santai</span>
-                                </div>
-                            </div>
-
-                            <ul class="space-y-2.5 text-xs text-on-surface-variant">
-                                <li class="flex items-start gap-2">
-                                    <span class="material-symbols-outlined text-[16px] text-tertiary shrink-0 mt-0.5">check_circle</span>
-                                    <span><strong>Cukup E-KTP</strong> atau identitas pemesan</span>
-                                </li>
-                                <li class="flex items-start gap-2">
-                                    <span class="material-symbols-outlined text-[16px] text-tertiary shrink-0 mt-0.5">check_circle</span>
-                                    <span>Informasi jadwal & rute titik penjemputan</span>
-                                </li>
-                                <li class="flex items-start gap-2">
-                                    <span class="material-symbols-outlined text-[16px] text-tertiary shrink-0 mt-0.5">check_circle</span>
-                                    <span><strong>Tanpa Deposit Jaminan Unit</strong> sama sekali</span>
-                                </li>
-                                <li class="flex items-start gap-2">
-                                    <span class="material-symbols-outlined text-[16px] text-tertiary shrink-0 mt-0.5">check_circle</span>
-                                    <span>Supir ramah, rapi, tersertifikasi & hapal jalan</span>
-                                </li>
-                            </ul>
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-            <!-- SECTION: LOKASI GARASI & TITIK PENGAMBILAN (PRD Requirement & Roadmap Task 2.1) -->
-            <section id="lokasi" class="w-full py-16 lg:py-24 bg-surface scroll-mt-20 border-t border-surface-container-highest/60">
-                <div class="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
-                    <div class="flex flex-col md:flex-row md:items-end md:justify-between mb-12">
-                        <div>
-                            <div class="flex items-center gap-2">
-                                <span class="h-2 w-8 rounded-full bg-primary"></span>
-                                <span class="font-label-badge text-xs uppercase tracking-wider text-primary font-bold">
-                                    Jaringan Garasi Resmi X-RENT
-                                </span>
-                            </div>
-                            <h2 class="mt-2 font-headline-lg text-2xl lg:text-3xl font-bold text-on-surface">
-                                Lokasi Garasi & Titik Pengambilan Armada
-                            </h2>
-                            <p class="mt-1 font-body-md text-sm text-on-surface-variant max-w-2xl">
-                                Ambil langsung di garasi pusat kami dengan customer lounge nyaman ber-AC, atau manfaatkan layanan antar-jemput on-time ke Bandara, Stasiun, Hotel, dan Rumah Anda se-Jabodetabek.
-                            </p>
-                        </div>
-
-                        <div class="mt-4 md:mt-0 flex items-center gap-2 text-xs font-semibold text-tertiary bg-tertiary-fixed/40 px-3.5 py-2 rounded-xl border border-tertiary/20">
-                            <span class="w-2 h-2 rounded-full bg-tertiary animate-pulse"></span>
-                            <span>CS Siaga Koordinasi Penjemputan 24 Jam</span>
-                        </div>
-                    </div>
-
-                    <!-- Garage Cards Grid -->
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        <div
-                            v-for="loc in garageLocations"
-                            :key="loc.id"
-                            class="rounded-2xl bg-surface-container-lowest p-6 shadow-sm border border-surface-container-highest/70 hover:shadow-md transition-all flex flex-col justify-between"
-                        >
-                            <div class="space-y-3.5">
-                                <div class="flex items-start justify-between gap-3">
-                                    <div class="flex items-center gap-3">
-                                        <div class="w-11 h-11 rounded-xl bg-primary/10 text-primary flex items-center justify-center font-bold shrink-0">
-                                            <span class="material-symbols-outlined text-[24px]">location_on</span>
-                                        </div>
-                                        <div>
-                                            <h3 class="font-headline-sm text-base font-bold text-on-surface">
-                                                {{ loc.name }}
-                                            </h3>
-                                            <span class="inline-block mt-0.5 rounded-full bg-surface-container-high px-2.5 py-0.5 font-spec-data text-[11px] font-semibold text-primary">
-                                                {{ loc.badge }}
-                                            </span>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div class="space-y-2 text-xs text-on-surface-variant pt-2 border-t border-surface-container-low">
-                                    <p class="flex items-start gap-2">
-                                        <span class="material-symbols-outlined text-[16px] text-primary shrink-0 mt-0.5">pin_drop</span>
-                                        <span class="text-on-surface font-medium">{{ loc.address }}</span>
-                                    </p>
-                                    <p class="flex items-center gap-2">
-                                        <span class="material-symbols-outlined text-[16px] text-tertiary shrink-0">schedule</span>
-                                        <span>{{ loc.hours }}</span>
-                                    </p>
-                                    <p v-if="loc.notes" class="bg-surface-container-low p-3 rounded-xl text-on-surface-variant leading-relaxed text-[11.5px]">
-                                        {{ loc.notes }}
-                                    </p>
-                                </div>
-
-                                <!-- Features Pills -->
-                                <div v-if="loc.features" class="flex flex-wrap gap-1.5 pt-2">
-                                    <span
-                                        v-for="(feat, fIdx) in loc.features"
-                                        :key="fIdx"
-                                        class="inline-flex items-center gap-1 rounded-lg bg-surface-container-high/60 px-2.5 py-1 text-[11px] text-on-surface-variant font-medium"
-                                    >
-                                        <span class="material-symbols-outlined text-[13px] text-tertiary">check</span>
-                                        {{ feat }}
-                                    </span>
-                                </div>
-                            </div>
-
-                            <div class="mt-6 pt-4 border-t border-surface-container-highest/60 flex items-center justify-between gap-3">
-                                <a
-                                    :href="`https://wa.me/6281288889999?text=${encodeURIComponent('Halo X-RENT, saya ingin sewa unit dengan titik pengambilan/antar di ' + loc.name)}`"
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    class="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-primary text-on-primary py-2.5 px-4 font-title-md text-xs font-semibold shadow-xs hover:bg-primary-container transition active:scale-95 text-center"
-                                >
-                                    <span class="material-symbols-outlined text-[16px]">directions_car</span>
-                                    <span>Ambil di Sini via WA</span>
-                                </a>
-
-                                <a
-                                    :href="`https://maps.google.com/?q=${encodeURIComponent(loc.name + ' ' + loc.address)}`"
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    class="inline-flex items-center justify-center gap-1.5 rounded-xl bg-surface-container-high text-on-surface hover:text-primary py-2.5 px-3.5 font-title-md text-xs font-semibold transition"
-                                    title="Petunjuk Arah Google Maps"
-                                >
-                                    <span class="material-symbols-outlined text-[16px]">map</span>
-                                    <span class="hidden sm:inline">Peta</span>
-                                </a>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Delivery Service Highlight Box -->
-                    <div class="mt-10 rounded-2xl bg-gradient-to-r from-surface-container-lowest to-surface-container-low p-6 border border-surface-container-highest/80 shadow-xs flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-                        <div class="flex items-center gap-4">
-                            <div class="w-12 h-12 rounded-2xl bg-tertiary/10 text-tertiary flex items-center justify-center shrink-0">
-                                <span class="material-symbols-outlined text-[28px]">local_shipping</span>
-                            </div>
-                            <div>
-                                <h4 class="font-headline-sm text-base font-bold text-on-surface">
-                                    Layanan Antar-Jemput Gratis ke Lokasi Anda*
-                                </h4>
-                                <p class="text-xs text-on-surface-variant mt-0.5">
-                                    Untuk masa sewa minimal 3 hari, nikmati pengantaran gratis ke radius 10 km dari garasi terdekat atau Terminal Bandara Soetta.
-                                </p>
-                            </div>
-                        </div>
-                        <a
-                            href="https://wa.me/6281288889999?text=Halo%20X-RENT,%20saya%20ingin%20tanya%20layanan%20antar%20jemput%20kendaraan%20ke%20lokasi%20saya"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            class="inline-flex items-center gap-2 rounded-xl bg-tertiary text-on-primary px-5 py-2.5 font-title-md text-xs font-bold hover:bg-tertiary-container transition shadow-xs shrink-0"
-                        >
-                            <span>Cek Jadwal Antar</span>
-                            <span class="material-symbols-outlined text-[16px]">arrow_forward</span>
-                        </a>
-                    </div>
-                </div>
-            </section>
-
-            <!-- SECTION: FAQ ACCORDION INTERAKTIF (PRD Requirement) -->
-            <section id="faq" class="w-full py-16 lg:py-24 bg-surface scroll-mt-20">
-                <div class="mx-auto max-w-[860px] px-4 sm:px-6 lg:px-8">
-                    <div class="text-center mb-10">
-                        <span class="font-label-badge text-xs uppercase tracking-wider text-primary font-bold">
-                            Tanya Jawab Populer
-                        </span>
-                        <h2 class="mt-2 font-headline-lg text-2xl lg:text-3xl font-bold text-on-surface">
-                            Pertanyaan Seputar Sewa di X-RENT
+                        <h2 class="font-serif text-2xl sm:text-3xl lg:text-4xl font-bold text-[#141413]">
+                            Pertanyaan yang Sering Diajukan
                         </h2>
                     </div>
 
-                    <!-- Accordion Items -->
-                    <div class="space-y-3.5">
+                    <div class="space-y-3">
                         <div
                             v-for="(faq, idx) in faqs"
                             :key="idx"
-                            class="rounded-2xl bg-surface-container-lowest border border-surface-container-highest/70 overflow-hidden transition-all shadow-xs"
+                            class="rounded-3xl bg-white border border-[#EAE5DB] overflow-hidden transition-all shadow-xs"
                         >
                             <button
                                 type="button"
                                 @click="toggleFaq(idx)"
-                                class="w-full flex items-center justify-between p-5 text-left font-title-md text-sm font-bold text-on-surface hover:text-primary transition"
+                                class="w-full flex items-center justify-between p-5 text-left text-xs sm:text-sm font-bold text-[#141413] hover:text-[#B38E4F] transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B38E4F]"
                             >
                                 <span class="flex items-center gap-3">
-                                    <span class="flex h-6 w-6 items-center justify-center rounded-full bg-surface-container-high text-xs font-bold text-primary shrink-0">
+                                    <span class="w-6 h-6 rounded-full bg-[#F7F5F0] text-[11px] font-bold text-[#141413] flex items-center justify-center shrink-0 border border-[#EAE5DB]">
                                         {{ idx + 1 }}
                                     </span>
                                     <span>{{ faq.q }}</span>
                                 </span>
                                 <span
-                                    class="material-symbols-outlined text-on-surface-variant transition-transform duration-200"
-                                    :class="openFaqIndex === idx ? 'rotate-180 text-primary' : ''"
+                                    class="material-symbols-outlined text-[#878278] transition-transform duration-200"
+                                    :class="openFaqIndex === idx ? 'rotate-180 text-[#141413]' : ''"
                                 >
                                     expand_more
                                 </span>
@@ -876,9 +1006,9 @@ const getHeroWhatsAppSearchUrl = () => {
 
                             <div
                                 v-show="openFaqIndex === idx"
-                                class="px-5 pb-5 pt-0 text-xs text-on-surface-variant leading-relaxed border-t border-surface-container-low mt-1"
+                                class="px-5 pb-5 pt-0 text-xs text-[#524E48] leading-relaxed border-t border-[#F7F5F0] mt-1"
                             >
-                                <p class="pt-3">{{ faq.a }}</p>
+                                <p class="pt-3.5">{{ faq.a }}</p>
                             </div>
                         </div>
                     </div>
@@ -889,48 +1019,50 @@ const getHeroWhatsAppSearchUrl = () => {
         <!-- MODAL DETAIL UNIT -->
         <div
             v-if="selectedDetailVehicle"
-            class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm"
+            class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
             @click.self="closeDetailModal"
         >
-            <div class="relative w-full max-w-lg rounded-3xl bg-surface-container-lowest p-6 shadow-2xl border border-surface-container-highest max-h-[90vh] overflow-y-auto">
+            <div class="relative w-full max-w-lg rounded-3xl bg-white p-6 sm:p-7 shadow-2xl border border-[#EAE5DB] max-h-[90vh] overflow-y-auto">
                 <button
                     type="button"
                     @click="closeDetailModal"
-                    class="absolute top-4 right-4 p-2 rounded-full hover:bg-surface-container-low text-on-surface-variant transition"
+                    class="absolute top-4 right-4 w-9 h-9 rounded-full bg-[#F7F5F0] hover:bg-[#EAE5DB] flex items-center justify-center text-[#141413] transition"
+                    aria-label="Tutup Modal"
                 >
                     ✕
                 </button>
 
-                <div class="relative h-48 rounded-2xl overflow-hidden bg-surface-container-low mb-4">
+                <div class="relative h-48 sm:h-52 rounded-2xl overflow-hidden bg-[#EFECE4] mb-5">
                     <img :src="selectedDetailVehicle.image" :alt="selectedDetailVehicle.name" class="w-full h-full object-cover" />
-                    <span class="absolute top-3 left-3 rounded-full bg-primary px-3 py-1 font-label-badge text-[11px] text-on-primary font-bold">
+                    <span class="absolute top-3 left-3 rounded-full bg-[#141413] px-3 py-1 text-[11px] text-white font-bold tracking-wider uppercase">
                         {{ selectedDetailVehicle.category_label || selectedDetailVehicle.type }}
                     </span>
                 </div>
 
                 <div class="flex items-center justify-between">
-                    <h3 class="font-headline-sm text-xl font-bold text-on-surface">
-                        {{ selectedDetailVehicle.name }}
-                    </h3>
-                    <span class="font-headline-sm text-lg font-bold text-primary">
+                    <div>
+                        <h3 class="font-serif text-xl font-bold text-[#141413]">
+                            {{ selectedDetailVehicle.name }}
+                        </h3>
+                        <p class="text-xs text-[#6E6A63] mt-0.5">
+                            Tahun {{ selectedDetailVehicle.year }} · Opsi: {{ selectedDetailVehicle.driver_option || 'Lepas Kunci' }}
+                        </p>
+                    </div>
+                    <span class="font-serif text-lg font-bold text-[#141413]">
                         {{ formatRupiah(selectedDetailPrice) }}
                     </span>
                 </div>
 
-                <p class="text-xs text-on-surface-variant mt-1">
-                    Tahun {{ selectedDetailVehicle.year }} • Opsi: {{ selectedDetailVehicle.driver_option }}
-                </p>
-
-                <!-- Features list -->
-                <div class="mt-4 pt-4 border-t border-surface-container-highest">
-                    <p class="font-title-md text-xs font-bold text-on-surface mb-2">Fitur & Fasilitas Termasuk:</p>
-                    <ul class="grid grid-cols-2 gap-2 text-xs text-on-surface-variant">
+                <!-- Features List -->
+                <div class="mt-5 pt-4 border-t border-[#EAE5DB]">
+                    <p class="text-xs font-bold text-[#141413] mb-2.5">Fasilitas & Kelengkapan Termasuk:</p>
+                    <ul class="grid grid-cols-2 gap-2 text-xs text-[#524E48]">
                         <li
                             v-for="(feat, fIdx) in selectedDetailVehicle.features"
                             :key="fIdx"
                             class="flex items-center gap-1.5"
                         >
-                            <span class="material-symbols-outlined text-[16px] text-tertiary">check</span>
+                            <span class="material-symbols-outlined text-[16px] text-[#B38E4F]">check</span>
                             <span>{{ feat }}</span>
                         </li>
                     </ul>
@@ -940,7 +1072,7 @@ const getHeroWhatsAppSearchUrl = () => {
                     <button
                         type="button"
                         @click="closeDetailModal"
-                        class="flex-1 py-3 rounded-xl bg-surface-container-high text-xs font-bold text-on-surface hover:bg-surface-variant transition"
+                        class="flex-1 py-3 rounded-full bg-[#F7F5F0] text-xs font-bold text-[#141413] hover:bg-[#EAE5DB] transition"
                     >
                         Tutup
                     </button>
@@ -948,9 +1080,9 @@ const getHeroWhatsAppSearchUrl = () => {
                         :href="`https://wa.me/6281288889999?text=${encodeURIComponent('Halo X-RENT, saya ingin sewa unit ' + selectedDetailVehicle.name)}`"
                         target="_blank"
                         rel="noopener noreferrer"
-                        class="flex-1 py-3 rounded-xl bg-primary text-xs font-bold text-on-primary text-center hover:bg-primary-container shadow-md transition"
+                        class="flex-1 py-3 rounded-full bg-[#141413] text-xs font-bold text-white text-center hover:bg-black shadow-sm transition active:scale-95"
                     >
-                        Pesan via WhatsApp
+                        Reservasi via WhatsApp
                     </a>
                 </div>
             </div>

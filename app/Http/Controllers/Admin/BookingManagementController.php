@@ -22,8 +22,8 @@ class BookingManagementController extends Controller
         if ($search = $request->query('q')) {
             $query->where(function ($q) use ($search) {
                 $q->where('booking_code', 'like', "%{$search}%")
-                  ->orWhere('customer_name', 'like', "%{$search}%")
-                  ->orWhere('customer_phone', 'like', "%{$search}%");
+                    ->orWhere('customer_name', 'like', "%{$search}%")
+                    ->orWhere('customer_phone', 'like', "%{$search}%");
             });
         }
 
@@ -89,7 +89,7 @@ class BookingManagementController extends Controller
                     ->where('status', 'ongoing')
                     ->exists();
 
-                if (!$hasOtherActive) {
+                if (! $hasOtherActive) {
                     $booking->vehicle->update(['status' => 'available']);
                 }
             }

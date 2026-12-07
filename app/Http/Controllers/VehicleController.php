@@ -47,7 +47,7 @@ class VehicleController extends Controller
             'initialType' => $initialType,
             'initialCategory' => $initialCategory,
             'stats' => [
-                'total_units' => $vehicles->count() . '+ Unit',
+                'total_units' => $vehicles->count().'+ Unit',
                 'service_guarantee' => '100% Prima',
                 'insurance' => 'All-Risk',
             ],
@@ -62,10 +62,10 @@ class VehicleController extends Controller
     {
         $vehicle = Vehicle::with('category')
             ->where('slug', $slug)
-            ->orWhere('id', is_numeric($slug) ? (int)$slug : 0)
+            ->orWhere('id', is_numeric($slug) ? (int) $slug : 0)
             ->first();
 
-        if (!$vehicle) {
+        if (! $vehicle) {
             abort(404, 'Kendaraan tidak ditemukan di armada kami.');
         }
 

@@ -77,6 +77,6 @@ class TrackBookingTest extends TestCase
         $this->assertNotNull($created);
         $this->assertStringStartsWith('XR-', $created->booking_code);
 
-        $response->assertRedirect('/cek-pesanan?code=' . $created->booking_code);
+        $response->assertRedirect('/cek-pesanan?code='.$created->booking_code);
     }
 }

@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, onMounted } from 'vue';
+import { ref, computed } from 'vue';
 import { Head, Link } from '@inertiajs/vue3';
 import MainLayout from '@/Layouts/MainLayout.vue';
 import VehicleCard from '@/Components/VehicleCard.vue';
@@ -20,7 +20,7 @@ const props = defineProps({
     stats: {
         type: Object,
         default: () => ({
-            total_units: '10+ Unit',
+            total_units: '11+ Unit',
             service_guarantee: '100% Prima',
             insurance: 'All-Risk',
         }),
@@ -37,7 +37,7 @@ const props = defineProps({
     },
 });
 
-// Reactive States for Catalog Filtering & Controls (Vue 3 ref)
+// Reactive States for Catalog Filtering & Controls
 const searchQuery = ref('');
 const vehicleTypeFilter = ref(props.initialType || 'all'); // 'all' | 'motor' | 'mobil'
 const categoryFilter = ref(props.initialCategory || 'all');
@@ -51,7 +51,7 @@ const selectedDetailVehicle = ref(null);
 const selectedDetailPrice = ref(0);
 const selectedDetailPeriod = ref('daily');
 
-// Computed Filtered and Sorted Vehicles (Vue 3 computed)
+// Computed Filtered and Sorted Vehicles
 const filteredVehicles = computed(() => {
     let list = [...props.vehicles];
 
@@ -62,7 +62,7 @@ const filteredVehicles = computed(() => {
 
     // 2. Filter by Sub-Category
     if (categoryFilter.value !== 'all') {
-        list = list.filter((v) => v.category === categoryFilter.value);
+        list = list.filter((v) => (v.category?.slug || v.category) === categoryFilter.value);
     }
 
     // 3. Filter by Transmission (Matic vs Manual)
@@ -84,7 +84,7 @@ const filteredVehicles = computed(() => {
         list = list.filter((v) => v.status === 'available' || (v.status === undefined && v.is_available === true));
     }
 
-    // 5. Filter by search query (name, brand, category_label, subtitle, features)
+    // 5. Filter by search query
     if (searchQuery.value.trim() !== '') {
         const query = searchQuery.value.toLowerCase().trim();
         list = list.filter((v) => {
@@ -97,7 +97,7 @@ const filteredVehicles = computed(() => {
         });
     }
 
-    // 6. Sort logic (Reactive Price Period Sort)
+    // 6. Sort logic
     if (sortBy.value === 'price-asc') {
         list.sort((a, b) => {
             const priceA = a.prices?.[pricePeriod.value] || a.price_daily || 0;
@@ -117,7 +117,6 @@ const filteredVehicles = computed(() => {
     return list;
 });
 
-// Check if any filter is active
 const isFilterActive = computed(() => {
     return (
         searchQuery.value.trim() !== '' ||
@@ -130,13 +129,11 @@ const isFilterActive = computed(() => {
     );
 });
 
-// Helper count functions
 const getVehicleTypeCount = (type) => {
     if (type === 'all') return props.vehicles.length;
     return props.vehicles.filter((v) => v.type === type).length;
 };
 
-// Reset all filters to default
 const resetFilters = () => {
     searchQuery.value = '';
     vehicleTypeFilter.value = 'all';
@@ -147,7 +144,6 @@ const resetFilters = () => {
     pricePeriod.value = 'daily';
 };
 
-// Detail Modal Triggers
 const openDetailModal = (vehicle, price, period) => {
     selectedDetailVehicle.value = vehicle;
     selectedDetailPrice.value = price;
@@ -195,59 +191,54 @@ const getWhatsAppModalUrl = () => {
     <Head title="Katalog Armada & Tarif Sewa - X-RENT Jakarta" />
 
     <MainLayout>
-        <div class="flex flex-col w-full bg-surface">
-            <!-- BREADCRUMB & HEADER SECTION (Stitch Material 3 Reference) -->
-            <section class="w-full bg-surface-container-low border-b border-surface-container-highest/60 pt-6 pb-10">
-                <div class="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex flex-col w-full bg-[#F7F5F0]">
+            <!-- EDITORIAL CATALOG HEADER -->
+            <section class="w-full bg-[#EFECE4] border-b border-[#D9D2C3] pt-8 pb-12">
+                <div class="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8">
                     <!-- Breadcrumbs -->
-                    <nav class="flex items-center gap-2 text-xs font-spec-data text-on-surface-variant mb-4" aria-label="Breadcrumb">
-                        <Link href="/" class="hover:text-primary transition-colors flex items-center gap-1">
+                    <nav class="flex items-center gap-2 text-xs text-[#6E6A63] mb-4" aria-label="Breadcrumb">
+                        <Link href="/" class="hover:text-[#141413] transition-colors flex items-center gap-1">
                             <span class="material-symbols-outlined text-[15px]">home</span>
                             <span>Beranda</span>
                         </Link>
-                        <span class="text-outline-variant">/</span>
-                        <span class="text-primary font-bold">Katalog Armada & Tarif Sewa</span>
+                        <span>/</span>
+                        <span class="text-[#141413] font-bold">Katalog Armada & Tarif</span>
                     </nav>
 
                     <div class="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6">
                         <div class="max-w-2xl">
-                            <div class="inline-flex items-center gap-2 rounded-full bg-surface-container-lowest px-3.5 py-1.5 shadow-xs border border-surface-container-highest/60 mb-3">
-                                <span class="h-2 w-2 rounded-full bg-primary animate-pulse"></span>
-                                <span class="font-label-badge text-[11px] uppercase tracking-wider text-primary font-bold">
-                                    Katalog Resmi X-RENT 2026
-                                </span>
-                            </div>
-
-                            <h1 class="font-display-hero text-2xl sm:text-3xl lg:text-4xl font-extrabold text-on-surface tracking-tight leading-tight">
-                                Katalog Armada Motor & Mobil <span class="text-primary">Tarif Transparan</span>
+                            <span class="text-xs uppercase tracking-widest text-[#B38E4F] font-bold block mb-2">
+                                Katalog Resmi 2026
+                            </span>
+                            <h1 class="font-serif text-3xl sm:text-4xl lg:text-5xl font-bold text-[#141413] tracking-tight leading-tight">
+                                Katalog Armada & Tarif Transparan
                             </h1>
-
-                            <p class="mt-2.5 font-body-md text-sm sm:text-base text-on-surface-variant leading-relaxed">
-                                Temukan motor matic lincah perkotaan dan mobil keluarga nyaman terawat. Seluruh unit siap pakai dengan jaminan inspeksi mekanis 40 titik, asuransi All-Risk, dan verifikasi cepat 15 menit via WhatsApp.
+                            <p class="mt-3 text-xs sm:text-sm text-[#524E48] leading-relaxed">
+                                Pilihan motor matic lincah dan mobil keluarga terawat. Seluruh unit siap pakai dengan jaminan inspeksi 40 titik, asuransi All-Risk, dan verifikasi cepat melalui WhatsApp.
                             </p>
                         </div>
 
                         <!-- Trust Metric Pills -->
                         <div class="flex flex-wrap items-center gap-3">
-                            <div class="flex items-center gap-2.5 rounded-2xl bg-surface-container-lowest px-4 py-3 shadow-xs border border-surface-container-highest/70">
-                                <span class="material-symbols-outlined text-primary text-[22px]">directions_car</span>
+                            <div class="flex items-center gap-3 rounded-full bg-white px-5 py-3 border border-[#EAE5DB] shadow-xs">
+                                <span class="material-symbols-outlined text-[#B38E4F] text-[20px]">directions_car</span>
                                 <div>
-                                    <span class="block font-headline-sm text-sm font-bold text-on-surface leading-none">{{ vehicles.length }}+ Unit</span>
-                                    <span class="font-spec-data text-[11px] text-on-surface-variant">Motor & Mobil Ready</span>
+                                    <span class="block font-serif text-sm font-bold text-[#141413] leading-none">{{ vehicles.length }}+ Unit</span>
+                                    <span class="text-[10px] text-[#6E6A63]">Armada Tersedia</span>
                                 </div>
                             </div>
-                            <div class="flex items-center gap-2.5 rounded-2xl bg-surface-container-lowest px-4 py-3 shadow-xs border border-surface-container-highest/70">
-                                <span class="material-symbols-outlined text-tertiary text-[22px]">verified_user</span>
+                            <div class="flex items-center gap-3 rounded-full bg-white px-5 py-3 border border-[#EAE5DB] shadow-xs">
+                                <span class="material-symbols-outlined text-[#B38E4F] text-[20px]">verified_user</span>
                                 <div>
-                                    <span class="block font-headline-sm text-sm font-bold text-on-surface leading-none">All-Risk</span>
-                                    <span class="font-spec-data text-[11px] text-on-surface-variant">Proteksi Asuransi</span>
+                                    <span class="block font-serif text-sm font-bold text-[#141413] leading-none">All-Risk</span>
+                                    <span class="text-[10px] text-[#6E6A63]">Proteksi Penuh</span>
                                 </div>
                             </div>
-                            <div class="flex items-center gap-2.5 rounded-2xl bg-surface-container-lowest px-4 py-3 shadow-xs border border-surface-container-highest/70">
-                                <span class="material-symbols-outlined text-tertiary-container text-[22px]">bolt</span>
+                            <div class="flex items-center gap-3 rounded-full bg-white px-5 py-3 border border-[#EAE5DB] shadow-xs">
+                                <span class="material-symbols-outlined text-[#B38E4F] text-[20px]">bolt</span>
                                 <div>
-                                    <span class="block font-headline-sm text-sm font-bold text-on-surface leading-none">15 Menit</span>
-                                    <span class="font-spec-data text-[11px] text-on-surface-variant">Verifikasi WhatsApp</span>
+                                    <span class="block font-serif text-sm font-bold text-[#141413] leading-none">15 Menit</span>
+                                    <span class="text-[10px] text-[#6E6A63]">Verifikasi Cepat</span>
                                 </div>
                             </div>
                         </div>
@@ -255,48 +246,49 @@ const getWhatsAppModalUrl = () => {
                 </div>
             </section>
 
-            <!-- INTERACTIVE CONTROL & FILTER TOOLBAR (Sticky Filter Bar) -->
-            <section class="sticky top-20 z-40 w-full bg-surface-container-lowest/95 backdrop-blur-md border-b border-surface-container-highest/80 shadow-xs py-4 transition-all">
-                <div class="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 space-y-4">
-                    <!-- Row 1: Search Input + Jenis Kendaraan Pills (Semua, Motor, Mobil) -->
+            <!-- STICKY CONTROL & FILTER TOOLBAR -->
+            <section class="sticky top-16 sm:top-20 z-40 w-full bg-white/90 backdrop-blur-xl border-b border-[#EAE5DB] shadow-xs py-4 transition-all">
+                <div class="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 space-y-4">
+                    <!-- Row 1: Search Input + Type Pills -->
                     <div class="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4">
                         <!-- Search Bar -->
                         <div class="relative w-full lg:w-96">
-                            <span class="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-on-surface-variant text-[20px] pointer-events-none">
+                            <span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-[#878278] text-[18px] pointer-events-none">
                                 search
                             </span>
                             <input
                                 v-model="searchQuery"
                                 type="text"
-                                placeholder="Cari nama kendaraan (Beat, NMAX, Avanza, Brio)..."
-                                class="w-full rounded-xl bg-surface-container-low pl-10 pr-10 py-2.5 text-xs sm:text-sm text-on-surface placeholder:text-on-surface-variant/70 border border-surface-container-highest focus:border-primary focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all"
+                                placeholder="Cari nama unit (Beat, NMAX, Avanza, Zenix)..."
+                                class="w-full rounded-full bg-[#F7F5F0] pl-10 pr-10 py-2.5 text-xs text-[#141413] placeholder:text-[#878278] border border-[#EAE5DB] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#B38E4F] transition-all"
                             />
                             <button
                                 v-if="searchQuery"
                                 type="button"
                                 @click="searchQuery = ''"
-                                class="absolute right-3 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-on-surface p-1"
+                                class="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#878278] hover:text-[#141413] p-1"
                                 title="Hapus pencarian"
+                                aria-label="Hapus pencarian"
                             >
                                 <span class="material-symbols-outlined text-[16px]">close</span>
                             </button>
                         </div>
 
-                        <!-- Type Filters: Semua / Motor / Mobil (Task 2.3 requirement) -->
+                        <!-- Type Filters -->
                         <div class="flex items-center gap-2 overflow-x-auto pb-1 lg:pb-0 scrollbar-none">
                             <button
                                 type="button"
                                 @click="vehicleTypeFilter = 'all'"
-                                class="shrink-0 rounded-xl px-4 py-2 font-title-md text-xs font-semibold transition-all flex items-center gap-1.5"
+                                class="shrink-0 rounded-full px-4 py-2 text-xs font-semibold transition-all flex items-center gap-1.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B38E4F]"
                                 :class="[
                                     vehicleTypeFilter === 'all'
-                                        ? 'bg-primary text-on-primary shadow-xs font-bold'
-                                        : 'bg-surface-container-high text-on-surface-variant hover:bg-surface-variant hover:text-on-surface'
+                                        ? 'bg-[#141413] text-white shadow-xs font-bold'
+                                        : 'bg-[#F7F5F0] text-[#524E48] hover:text-[#141413] border border-[#EAE5DB]'
                                 ]"
                             >
                                 <span class="material-symbols-outlined text-[16px]">apps</span>
                                 <span>Semua Unit</span>
-                                <span class="rounded-full px-1.5 py-0.2 text-[10px]" :class="vehicleTypeFilter === 'all' ? 'bg-on-primary/20 text-on-primary' : 'bg-surface-container'">
+                                <span class="rounded-full px-1.5 text-[10px]" :class="vehicleTypeFilter === 'all' ? 'bg-white/20 text-white' : 'bg-[#EAE5DB]'">
                                     {{ getVehicleTypeCount('all') }}
                                 </span>
                             </button>
@@ -304,16 +296,16 @@ const getWhatsAppModalUrl = () => {
                             <button
                                 type="button"
                                 @click="vehicleTypeFilter = 'motor'"
-                                class="shrink-0 rounded-xl px-4 py-2 font-title-md text-xs font-semibold transition-all flex items-center gap-1.5"
+                                class="shrink-0 rounded-full px-4 py-2 text-xs font-semibold transition-all flex items-center gap-1.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B38E4F]"
                                 :class="[
                                     vehicleTypeFilter === 'motor'
-                                        ? 'bg-primary text-on-primary shadow-xs font-bold'
-                                        : 'bg-surface-container-high text-on-surface-variant hover:bg-surface-variant hover:text-on-surface'
+                                        ? 'bg-[#141413] text-white shadow-xs font-bold'
+                                        : 'bg-[#F7F5F0] text-[#524E48] hover:text-[#141413] border border-[#EAE5DB]'
                                 ]"
                             >
                                 <span class="material-symbols-outlined text-[16px]">two_wheeler</span>
-                                <span>Armada Motor</span>
-                                <span class="rounded-full px-1.5 py-0.2 text-[10px]" :class="vehicleTypeFilter === 'motor' ? 'bg-on-primary/20 text-on-primary' : 'bg-surface-container'">
+                                <span>Motor</span>
+                                <span class="rounded-full px-1.5 text-[10px]" :class="vehicleTypeFilter === 'motor' ? 'bg-white/20 text-white' : 'bg-[#EAE5DB]'">
                                     {{ getVehicleTypeCount('motor') }}
                                 </span>
                             </button>
@@ -321,31 +313,31 @@ const getWhatsAppModalUrl = () => {
                             <button
                                 type="button"
                                 @click="vehicleTypeFilter = 'mobil'"
-                                class="shrink-0 rounded-xl px-4 py-2 font-title-md text-xs font-semibold transition-all flex items-center gap-1.5"
+                                class="shrink-0 rounded-full px-4 py-2 text-xs font-semibold transition-all flex items-center gap-1.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B38E4F]"
                                 :class="[
                                     vehicleTypeFilter === 'mobil'
-                                        ? 'bg-primary text-on-primary shadow-xs font-bold'
-                                        : 'bg-surface-container-high text-on-surface-variant hover:bg-surface-variant hover:text-on-surface'
+                                        ? 'bg-[#141413] text-white shadow-xs font-bold'
+                                        : 'bg-[#F7F5F0] text-[#524E48] hover:text-[#141413] border border-[#EAE5DB]'
                                 ]"
                             >
                                 <span class="material-symbols-outlined text-[16px]">directions_car</span>
-                                <span>Armada Mobil</span>
-                                <span class="rounded-full px-1.5 py-0.2 text-[10px]" :class="vehicleTypeFilter === 'mobil' ? 'bg-on-primary/20 text-on-primary' : 'bg-surface-container'">
+                                <span>Mobil</span>
+                                <span class="rounded-full px-1.5 text-[10px]" :class="vehicleTypeFilter === 'mobil' ? 'bg-white/20 text-white' : 'bg-[#EAE5DB]'">
                                     {{ getVehicleTypeCount('mobil') }}
                                 </span>
                             </button>
                         </div>
                     </div>
 
-                    <!-- Row 2: Sub-category pills + Transmisi + Availability Toggle + Sorting + Pricing Period -->
-                    <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-surface-container-high/60 text-xs">
+                    <!-- Row 2: Transmisi, Period, Only Available, Sort -->
+                    <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[#EAE5DB] text-xs">
                         <div class="flex flex-wrap items-center gap-3">
-                            <!-- Transmisi Filter (Semua / Matic / Manual) -->
-                            <div class="flex items-center gap-1.5 bg-surface-container-low px-2 py-1 rounded-xl border border-surface-container-highest/80">
-                                <span class="font-spec-data text-on-surface-variant font-medium">Transmisi:</span>
+                            <!-- Transmisi Selector -->
+                            <div class="flex items-center gap-1.5 bg-[#F7F5F0] px-3 py-1.5 rounded-full border border-[#EAE5DB]">
+                                <span class="text-[#6E6A63] font-medium">Transmisi:</span>
                                 <select
                                     v-model="transmissionFilter"
-                                    class="bg-transparent font-spec-data text-xs text-on-surface font-semibold focus:outline-none cursor-pointer"
+                                    class="bg-transparent text-xs text-[#141413] font-bold focus:outline-none cursor-pointer"
                                 >
                                     <option value="all">Semua Transmisi</option>
                                     <option value="matic">Matic / CVT</option>
@@ -353,16 +345,16 @@ const getWhatsAppModalUrl = () => {
                                 </select>
                             </div>
 
-                            <!-- Global Pricing Period Switcher (Harian / Mingguan / Bulanan) -->
-                            <div class="flex items-center gap-1 bg-surface-container p-1 rounded-xl font-spec-data font-semibold">
+                            <!-- Pricing Period Switcher -->
+                            <div class="flex items-center gap-1 bg-[#EFECE4] p-1 rounded-full text-xs font-semibold">
                                 <button
                                     type="button"
                                     @click="pricePeriod = 'daily'"
-                                    class="rounded-lg px-2.5 py-1 transition-all"
+                                    class="rounded-full px-3 py-1 transition-all"
                                     :class="[
                                         pricePeriod === 'daily'
-                                            ? 'bg-surface-container-lowest text-primary font-bold shadow-xs'
-                                            : 'text-on-surface-variant hover:text-on-surface'
+                                            ? 'bg-[#141413] text-white font-bold shadow-xs'
+                                            : 'text-[#524E48] hover:text-[#141413]'
                                     ]"
                                 >
                                     Harian
@@ -370,55 +362,52 @@ const getWhatsAppModalUrl = () => {
                                 <button
                                     type="button"
                                     @click="pricePeriod = 'weekly'"
-                                    class="rounded-lg px-2.5 py-1 transition-all flex items-center gap-1"
+                                    class="rounded-full px-3 py-1 transition-all flex items-center gap-1"
                                     :class="[
                                         pricePeriod === 'weekly'
-                                            ? 'bg-surface-container-lowest text-primary font-bold shadow-xs'
-                                            : 'text-on-surface-variant hover:text-on-surface'
+                                            ? 'bg-[#141413] text-white font-bold shadow-xs'
+                                            : 'text-[#524E48] hover:text-[#141413]'
                                     ]"
                                 >
                                     <span>Mingguan</span>
-                                    <span class="rounded bg-tertiary-fixed text-tertiary text-[9px] font-bold px-1">Hemat 10%</span>
+                                    <span class="rounded-full bg-[#F6F1E8] text-[#8F6F38] text-[9px] font-bold px-1.5">Hemat 10%</span>
                                 </button>
                                 <button
                                     type="button"
                                     @click="pricePeriod = 'monthly'"
-                                    class="rounded-lg px-2.5 py-1 transition-all flex items-center gap-1"
+                                    class="rounded-full px-3 py-1 transition-all flex items-center gap-1"
                                     :class="[
                                         pricePeriod === 'monthly'
-                                            ? 'bg-surface-container-lowest text-primary font-bold shadow-xs'
-                                            : 'text-on-surface-variant hover:text-on-surface'
+                                            ? 'bg-[#141413] text-white font-bold shadow-xs'
+                                            : 'text-[#524E48] hover:text-[#141413]'
                                     ]"
                                 >
                                     <span>Bulanan</span>
-                                    <span class="rounded bg-tertiary-fixed text-tertiary text-[9px] font-bold px-1">Hemat 25%</span>
+                                    <span class="rounded-full bg-[#F6F1E8] text-[#8F6F38] text-[9px] font-bold px-1.5">Hemat 25%</span>
                                 </button>
                             </div>
 
-                            <!-- Availability Toggle (Hanya Tersedia) -->
-                            <label class="flex items-center gap-2 cursor-pointer select-none py-1 px-2.5 rounded-lg hover:bg-surface-container-low transition">
+                            <!-- Availability Toggle -->
+                            <label class="flex items-center gap-2 cursor-pointer select-none py-1 px-3 rounded-full hover:bg-[#EFECE4] transition">
                                 <input
                                     v-model="onlyAvailable"
                                     type="checkbox"
-                                    class="w-4 h-4 rounded text-primary focus:ring-primary border-outline-variant cursor-pointer"
+                                    class="w-4 h-4 rounded text-[#141413] focus:ring-0 cursor-pointer"
                                 />
-                                <span class="font-spec-data text-on-surface font-semibold flex items-center gap-1">
-                                    <span class="w-2 h-2 rounded-full bg-tertiary animate-pulse"></span>
+                                <span class="text-[#141413] font-semibold flex items-center gap-1.5">
+                                    <span class="w-2 h-2 rounded-full bg-[#15803D]"></span>
                                     Hanya Unit Tersedia
                                 </span>
                             </label>
                         </div>
 
-                        <!-- Sort & Reset Filters -->
+                        <!-- Sort & Reset -->
                         <div class="flex items-center gap-3 ml-auto">
-                            <!-- Sort Selector (Termurah ke Tertinggi & sebaliknya) -->
                             <div class="flex items-center gap-1.5">
-                                <span class="font-spec-data text-on-surface-variant font-medium hidden md:inline">
-                                    Urutkan:
-                                </span>
+                                <span class="text-[#6E6A63] font-medium hidden md:inline">Urutkan:</span>
                                 <select
                                     v-model="sortBy"
-                                    class="rounded-xl bg-surface-container-low border border-surface-container-highest px-3 py-1.5 font-spec-data text-xs text-on-surface font-semibold focus:border-primary focus:outline-none transition cursor-pointer"
+                                    class="rounded-full bg-[#F7F5F0] border border-[#EAE5DB] px-3.5 py-1.5 text-xs text-[#141413] font-semibold focus:outline-none transition cursor-pointer"
                                 >
                                     <option value="popular">Paling Populer</option>
                                     <option value="price-asc">Tarif: Termurah ke Tertinggi</option>
@@ -427,13 +416,12 @@ const getWhatsAppModalUrl = () => {
                                 </select>
                             </div>
 
-                            <!-- Reset Button -->
                             <button
                                 v-if="isFilterActive"
                                 type="button"
                                 @click="resetFilters"
-                                class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-surface-container-high text-on-surface-variant hover:text-primary hover:bg-surface-variant transition font-spec-data text-xs font-semibold"
-                                title="Reset semua filter"
+                                class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#EFECE4] text-[#141413] hover:bg-[#D9D2C3] transition text-xs font-semibold"
+                                title="Reset filter"
                             >
                                 <span class="material-symbols-outlined text-[15px]">restart_alt</span>
                                 <span>Reset</span>
@@ -443,38 +431,25 @@ const getWhatsAppModalUrl = () => {
                 </div>
             </section>
 
-            <!-- CATALOG VEHICLE GRID CONTENT -->
-            <section class="w-full py-10 lg:py-16">
-                <div class="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8">
-                    <!-- Status & Count Bar -->
-                    <div class="flex items-center justify-between mb-8 pb-3 border-b border-surface-container-highest/60">
+            <!-- CATALOG VEHICLE GRID -->
+            <section class="w-full py-12 lg:py-16">
+                <div class="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8">
+                    <!-- Results Count Bar -->
+                    <div class="flex items-center justify-between mb-8 pb-3 border-b border-[#EAE5DB]">
                         <div class="flex items-center gap-2">
-                            <span class="font-title-md text-sm font-bold text-on-surface">
+                            <span class="text-xs sm:text-sm font-bold text-[#141413]">
                                 Menampilkan
-                                <span class="text-primary">{{ filteredVehicles.length }}</span>
+                                <span class="text-[#B38E4F]">{{ filteredVehicles.length }}</span>
                                 dari {{ vehicles.length }} unit armada
-                            </span>
-                            <span
-                                v-if="vehicleTypeFilter !== 'all'"
-                                class="rounded-full bg-primary-fixed text-primary px-2.5 py-0.5 text-[11px] font-bold uppercase"
-                            >
-                                {{ vehicleTypeFilter }}
-                            </span>
-                            <span
-                                v-if="transmissionFilter !== 'all'"
-                                class="rounded-full bg-surface-container-high text-on-surface-variant px-2.5 py-0.5 text-[11px] font-semibold uppercase"
-                            >
-                                {{ transmissionFilter }}
                             </span>
                         </div>
 
-                        <!-- Pricing Period Indicator -->
-                        <span class="font-spec-data text-xs text-on-surface-variant">
-                            Tarif Aktif: <strong class="text-on-surface capitalize">{{ pricePeriod === 'weekly' ? 'Mingguan (Diskon 10%)' : pricePeriod === 'monthly' ? 'Bulanan (Diskon 25%)' : 'Harian' }}</strong>
+                        <span class="text-xs text-[#6E6A63]">
+                            Tarif Tampil: <strong class="text-[#141413] capitalize">{{ pricePeriod === 'weekly' ? 'Mingguan' : pricePeriod === 'monthly' ? 'Bulanan' : 'Harian' }}</strong>
                         </span>
                     </div>
 
-                    <!-- Grid List using VehicleCard -->
+                    <!-- Vehicle Cards Grid -->
                     <div
                         v-if="filteredVehicles.length > 0"
                         class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"
@@ -488,25 +463,25 @@ const getWhatsAppModalUrl = () => {
                         />
                     </div>
 
-                    <!-- EMPTY STATE IF NO VEHICLE FOUND -->
+                    <!-- Empty State (R-27 compliant) -->
                     <div
                         v-else
-                        class="rounded-3xl bg-surface-container-lowest p-12 text-center max-w-lg mx-auto border border-surface-container-highest/80 shadow-xs"
+                        class="rounded-3xl bg-white p-12 text-center max-w-lg mx-auto border border-[#EAE5DB] shadow-xs"
                     >
-                        <div class="w-16 h-16 rounded-2xl bg-surface-container-high text-on-surface-variant flex items-center justify-center mx-auto mb-4">
-                            <span class="material-symbols-outlined text-[36px]">search_off</span>
+                        <div class="w-16 h-16 rounded-full bg-[#F7F5F0] text-[#878278] flex items-center justify-center mx-auto mb-4 border border-[#EAE5DB]">
+                            <span class="material-symbols-outlined text-[32px]">search_off</span>
                         </div>
-                        <h3 class="font-headline-sm text-lg font-bold text-on-surface">
-                            Tidak Ada Kendaraan yang Cocok
+                        <h3 class="font-serif text-lg font-bold text-[#141413]">
+                            Tidak Ada Armada yang Sesuai
                         </h3>
-                        <p class="font-body-md text-xs sm:text-sm text-on-surface-variant mt-2 leading-relaxed">
-                            Kami tidak menemukan unit yang sesuai dengan kombinasi filter Anda{{ searchQuery ? ` untuk "${searchQuery}"` : '' }}. Cobalah ganti transmisi atau nonaktifkan centang "Hanya Unit Tersedia".
+                        <p class="text-xs text-[#524E48] mt-2 leading-relaxed">
+                            Kami tidak menemukan unit yang cocok dengan kriteria filter saat ini{{ searchQuery ? ` untuk kata kunci "${searchQuery}"` : '' }}. Coba ganti opsi transmisi atau nonaktifkan pilihan "Hanya Unit Tersedia".
                         </p>
-                        <div class="mt-6 flex justify-center gap-3">
+                        <div class="mt-6 flex justify-center">
                             <button
                                 type="button"
                                 @click="resetFilters"
-                                class="inline-flex items-center gap-2 rounded-xl bg-primary text-on-primary px-5 py-2.5 font-title-md text-xs font-semibold shadow-xs hover:bg-primary-container transition"
+                                class="inline-flex items-center gap-2 rounded-full bg-[#141413] text-white px-6 py-2.5 text-xs font-bold hover:bg-black transition shadow-xs"
                             >
                                 <span class="material-symbols-outlined text-[16px]">refresh</span>
                                 <span>Reset Semua Filter</span>
@@ -514,151 +489,123 @@ const getWhatsAppModalUrl = () => {
                         </div>
                     </div>
 
-                    <!-- CORPORATE & CUSTOM BOOKING BANNER CALLOUT -->
-                    <div class="mt-16 rounded-3xl bg-gradient-to-r from-primary to-primary-container p-8 text-on-primary shadow-xl">
-                        <div class="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
-                            <div class="space-y-2 max-w-2xl">
-                                <span class="inline-block rounded-full bg-on-primary/20 px-3 py-1 font-label-badge text-[11px] uppercase tracking-wider text-on-primary font-bold">
-                                    Rental Perusahaan & Rombongan
-                                </span>
-                                <h3 class="font-headline-md text-xl sm:text-2xl font-bold text-on-primary">
-                                    Butuh Sewa Mobil/Motor Kontrak Bulanan atau Armada Wisata?
-                                </h3>
-                                <p class="font-body-md text-sm text-on-primary-container leading-relaxed">
-                                    Dapatkan penawaran tarif korporat khusus dengan fasilitas penggantian unit cepat jika ada kendala teknis, faktur pajak resmi, dan pilihan armada seragam.
-                                </p>
-                            </div>
-
-                            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 shrink-0">
-                                <a
-                                    href="https://wa.me/6281288889999?text=Halo%20X-RENT,%20saya%20ingin%20konsultasi%20rental%20kendaraan%20kontrak%20bulanan/rombongan%20perusahaan"
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    class="inline-flex items-center justify-center gap-2 rounded-xl bg-surface-container-lowest px-6 py-3.5 font-title-md text-xs sm:text-sm font-bold text-primary shadow-md hover:bg-surface-container-low transition active:scale-95 text-center"
-                                >
-                                    <span class="material-symbols-outlined text-[18px]">support_agent</span>
-                                    <span>Konsultasi Khusus via WA</span>
-                                </a>
-                            </div>
+                    <!-- Corporate & Custom Callout Banner -->
+                    <div class="mt-16 rounded-3xl bg-[#141413] text-white p-8 sm:p-10 border border-white/10 shadow-xl flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
+                        <div class="space-y-2 max-w-2xl">
+                            <span class="px-3 py-1 rounded-full bg-white/10 text-[#DFC8A5] text-[11px] font-bold tracking-wider uppercase border border-white/15">
+                                Rental Perusahaan & Wisata
+                            </span>
+                            <h3 class="font-serif text-xl sm:text-2xl font-bold text-[#FAF8F5]">
+                                Butuh Kontrak Bulanan atau Armada Wisata Rombongan?
+                            </h3>
+                            <p class="text-xs sm:text-sm text-[#D9D2C3] leading-relaxed">
+                                Dapatkan penawaran tarif korporat khusus dengan fasilitas unit pengganti cepat, faktur pajak resmi, dan pilihan unit seragam siap pakai.
+                            </p>
                         </div>
+
+                        <a
+                            href="https://wa.me/6281288889999?text=Halo%20X-RENT,%20saya%20ingin%20konsultasi%20rental%20kendaraan%20kontrak%20bulanan/rombongan"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="px-6 py-3.5 rounded-full bg-[#FAF8F5] text-[#141413] hover:bg-white text-xs font-bold tracking-wide transition shadow-sm shrink-0 active:scale-95"
+                        >
+                            Konsultasi via WhatsApp
+                        </a>
                     </div>
                 </div>
             </section>
         </div>
 
-        <!-- MODAL DETAIL UNIT KENDARAAN (Stitch Material 3 Reference) -->
+        <!-- MODAL DETAIL UNIT -->
         <div
             v-if="selectedDetailVehicle"
-            class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm"
+            class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
             @click.self="closeDetailModal"
         >
-            <div
-                class="relative w-full max-w-lg rounded-3xl bg-surface-container-lowest p-6 shadow-2xl border border-surface-container-highest max-h-[90vh] overflow-y-auto"
-            >
-                <!-- Close Button -->
+            <div class="relative w-full max-w-lg rounded-3xl bg-white p-6 sm:p-7 shadow-2xl border border-[#EAE5DB] max-h-[90vh] overflow-y-auto">
                 <button
                     type="button"
                     @click="closeDetailModal"
-                    class="absolute top-4 right-4 p-2 rounded-full hover:bg-surface-container-low text-on-surface-variant transition focus:outline-none"
+                    class="absolute top-4 right-4 w-9 h-9 rounded-full bg-[#F7F5F0] hover:bg-[#EAE5DB] flex items-center justify-center text-[#141413] transition"
                     aria-label="Tutup Detail"
                 >
                     ✕
                 </button>
 
-                <!-- Vehicle Modal Image & Header -->
-                <div class="relative h-52 rounded-2xl overflow-hidden bg-surface-container-low mb-4">
+                <div class="relative h-52 rounded-2xl overflow-hidden bg-[#EFECE4] mb-5">
                     <img
                         :src="selectedDetailVehicle.image"
                         :alt="selectedDetailVehicle.name"
                         class="w-full h-full object-cover"
                     />
-                    <span class="absolute top-3 left-3 rounded-full bg-primary px-3 py-1 font-label-badge text-[11px] text-on-primary font-bold shadow-sm">
+                    <span class="absolute top-3 left-3 rounded-full bg-[#141413] px-3 py-1 text-[11px] text-white font-bold tracking-wider uppercase">
                         {{ selectedDetailVehicle.category_label || selectedDetailVehicle.category }}
-                    </span>
-                    <span
-                        class="absolute top-3 right-12 rounded-full px-2.5 py-1 text-[11px] font-bold backdrop-blur-md shadow-xs"
-                        :class="[
-                            selectedDetailVehicle.status === 'available' || selectedDetailVehicle.is_available
-                                ? 'bg-surface-container-lowest/95 text-tertiary border border-tertiary/20'
-                                : selectedDetailVehicle.status === 'maintenance'
-                                ? 'bg-surface-container-lowest/95 text-rose-700 border border-rose-200'
-                                : 'bg-surface-container-highest/95 text-on-surface-variant'
-                        ]"
-                    >
-                        {{ selectedDetailVehicle.status_label || (selectedDetailVehicle.is_available ? 'Tersedia' : 'Sedang Disewa') }}
                     </span>
                 </div>
 
-                <!-- Title & Price -->
                 <div class="flex items-start justify-between gap-4">
                     <div>
-                        <h3 class="font-headline-sm text-xl font-bold text-on-surface">
+                        <h3 class="font-serif text-xl font-bold text-[#141413]">
                             {{ selectedDetailVehicle.name }}
                         </h3>
-                        <p class="font-body-sm text-xs text-on-surface-variant mt-0.5">
-                            Tahun {{ selectedDetailVehicle.year }} • Transmisi: {{ selectedDetailVehicle.transmission_label || 'Matic' }} • Opsi: {{ selectedDetailVehicle.driver_option }}
+                        <p class="text-xs text-[#6E6A63] mt-0.5">
+                            Tahun {{ selectedDetailVehicle.year }} · Transmisi: {{ selectedDetailVehicle.transmission_label || 'Matic' }} · Opsi: {{ selectedDetailVehicle.driver_option }}
                         </p>
                     </div>
 
                     <div class="text-right shrink-0">
-                        <span class="block font-label-badge text-[10px] text-on-surface-variant uppercase">
+                        <span class="text-[10px] text-[#6E6A63] uppercase block font-bold">
                             Tarif {{ selectedDetailPeriod === 'weekly' ? 'Mingguan' : selectedDetailPeriod === 'monthly' ? 'Bulanan' : 'Harian' }}
                         </span>
-                        <div class="font-headline-sm text-lg font-bold text-primary">
+                        <div class="font-serif text-lg font-bold text-[#141413]">
                             {{ formatRupiah(selectedDetailPrice) }}
-                            <span class="text-xs font-normal text-on-surface-variant">{{ getPeriodSuffix(selectedDetailPeriod) }}</span>
+                            <span class="text-xs font-normal text-[#6E6A63]">{{ getPeriodSuffix(selectedDetailPeriod) }}</span>
                         </div>
                     </div>
                 </div>
 
-                <!-- Subtitle / Highlight notes -->
-                <p v-if="selectedDetailVehicle.subtitle" class="mt-3 text-xs bg-surface-container-low p-3 rounded-xl text-on-surface font-medium leading-relaxed">
-                    ✨ {{ selectedDetailVehicle.subtitle }}
+                <p v-if="selectedDetailVehicle.subtitle" class="mt-3 text-xs bg-[#F7F5F0] p-3 rounded-2xl text-[#141413] font-medium leading-relaxed">
+                    {{ selectedDetailVehicle.subtitle }}
                 </p>
 
-                <!-- Spec Grid Matrix -->
-                <div class="mt-4 pt-3 border-t border-surface-container-highest">
-                    <p class="font-title-md text-xs font-bold text-on-surface mb-2">Spesifikasi Unit:</p>
+                <!-- Spec Grid -->
+                <div class="mt-4 pt-3 border-t border-[#EAE5DB]">
+                    <p class="text-xs font-bold text-[#141413] mb-2">Spesifikasi Unit:</p>
                     <div class="grid grid-cols-2 gap-2">
                         <div
                             v-for="(spec, sIdx) in selectedDetailVehicle.specs"
                             :key="sIdx"
-                            class="flex items-center gap-2 rounded-lg bg-surface-container-low px-2.5 py-2 text-on-surface text-xs"
+                            class="flex items-center gap-2 rounded-xl bg-[#F7F5F0] px-3 py-2 text-xs text-[#141413]"
                         >
-                            <span class="material-symbols-outlined text-[18px] text-primary shrink-0">
+                            <span class="material-symbols-outlined text-[17px] text-[#B38E4F] shrink-0">
                                 {{ spec.icon }}
                             </span>
-                            <span class="font-spec-data text-[12px] truncate">{{ spec.label }}</span>
+                            <span class="truncate font-medium">{{ spec.label }}</span>
                         </div>
                     </div>
                 </div>
 
-                <!-- Features list -->
-                <div v-if="selectedDetailVehicle.features" class="mt-4 pt-3 border-t border-surface-container-highest">
-                    <p class="font-title-md text-xs font-bold text-on-surface mb-2">Fitur & Fasilitas Termasuk:</p>
-                    <ul class="grid grid-cols-2 gap-2 text-xs text-on-surface-variant">
+                <!-- Features List -->
+                <div v-if="selectedDetailVehicle.features" class="mt-4 pt-3 border-t border-[#EAE5DB]">
+                    <p class="text-xs font-bold text-[#141413] mb-2">Fasilitas Termasuk:</p>
+                    <ul class="grid grid-cols-2 gap-2 text-xs text-[#524E48]">
                         <li
                             v-for="(feat, fIdx) in selectedDetailVehicle.features"
                             :key="fIdx"
                             class="flex items-center gap-1.5"
                         >
-                            <span class="material-symbols-outlined text-[16px] text-tertiary shrink-0">check</span>
+                            <span class="material-symbols-outlined text-[16px] text-[#B38E4F] shrink-0">check</span>
                             <span class="truncate">{{ feat }}</span>
                         </li>
                     </ul>
                 </div>
 
-                <!-- Facilities description -->
-                <p v-if="selectedDetailVehicle.facilities" class="mt-3 text-[11px] text-on-surface-variant leading-relaxed">
-                    <strong>Keterangan:</strong> {{ selectedDetailVehicle.facilities }}
-                </p>
-
-                <!-- Modal Action CTAs -->
-                <div class="mt-6 flex items-center gap-3 pt-3 border-t border-surface-container-highest">
+                <!-- Action CTAs -->
+                <div class="mt-6 flex items-center gap-3 pt-3 border-t border-[#EAE5DB]">
                     <button
                         type="button"
                         @click="closeDetailModal"
-                        class="flex-1 py-3 rounded-xl bg-surface-container-high text-xs font-bold text-on-surface hover:bg-surface-variant transition active:scale-95"
+                        class="flex-1 py-3 rounded-full bg-[#F7F5F0] text-xs font-bold text-[#141413] hover:bg-[#EAE5DB] transition"
                     >
                         Tutup
                     </button>
@@ -666,7 +613,7 @@ const getWhatsAppModalUrl = () => {
                         :href="getWhatsAppModalUrl()"
                         target="_blank"
                         rel="noopener noreferrer"
-                        class="flex-1 py-3 rounded-xl bg-primary text-xs font-bold text-on-primary text-center hover:bg-primary-container shadow-md transition active:scale-95 flex items-center justify-center gap-1.5"
+                        class="flex-1 py-3 rounded-full bg-[#141413] text-xs font-bold text-white text-center hover:bg-black shadow-sm transition active:scale-95 flex items-center justify-center gap-1.5"
                     >
                         <span class="material-symbols-outlined text-[16px]">chat</span>
                         <span>Sewa via WhatsApp</span>
