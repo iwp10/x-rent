@@ -310,3 +310,4 @@ Pastikan web server (Nginx/Apache) mengarahkan document root ke folder `public/`
 ### Kontributor
 
 - Muhammad Dwi Ramadhan ([@iwp10](https://github.com/iwp10))
+- Muhammad Alfikri Ardhana
